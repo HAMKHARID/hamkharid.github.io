@@ -75,9 +75,9 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
     </div>
   </div>
 
-  <div style="background:#fff;border:1px solid var(--line);border-radius:20px;padding:12px">
+  <div style="max-width:650px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px;overflow:hidden">
     <iframe
-      data-tally-src="https://tally.so/embed/1W7YMM?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
+      data-tally-src="https://tally.so/embed/1W7YMM?alignLeft=0&hideTitle=1&transparentBackground=1&dynamicHeight=1"
       loading="lazy"
       width="100%"
       height="200"
@@ -145,9 +145,14 @@ function render(){
  }).join("");
 }
 function order(id){
- const p=products.find(x=>x.id===id);
- if(TALLY_FORM_URL){location.href=TALLY_FORM_URL+(TALLY_FORM_URL.includes("?")?"&":"?")+"product="+encodeURIComponent(p.name);}
- else {alert("فرم سفارش هنوز به سایت متصل نشده است. ابتدا فرم هم‌خرید را در Tally بسازید و لینک آن را در متغیر TALLY_FORM_URL داخل فایل index.html قرار دهید.");}
+  const p = products.find(x => x.id === id);
+  const form = document.getElementById("order-form");
+
+  if(form){
+    form.scrollIntoView({behavior:"smooth", block:"start"});
+  } else {
+    alert("فرم ثبت درخواست پیدا نشد.");
+  }
 }
 render();
 </script>
