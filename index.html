@@ -148,10 +148,17 @@ function order(id){
   const p = products.find(x => x.id === id);
   const form = document.getElementById("order-form");
 
-  if(form){
+  if(p && form){
+    const iframe = form.querySelector("iframe");
+
+    if(iframe){
+      const baseUrl = "https://tally.so/embed/1W7YMM";
+      iframe.src = baseUrl + "?alignLeft=0&hideTitle=1&transparentBackground=1&dynamicHeight=1&product=" + encodeURIComponent(p.name);
+    }
+
     form.scrollIntoView({behavior:"smooth", block:"start"});
   } else {
-    alert("فرم ثبت درخواست پیدا نشد.");
+    alert("فرم یا محصول پیدا نشد.");
   }
 }
 render();
