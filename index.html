@@ -122,6 +122,42 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
   }
 }
 
+.price-box {
+  margin: 14px 0;
+  text-align: right;
+}
+
+.market-price {
+  color: #777;
+  font-size: 14px;
+  margin-bottom: 7px;
+}
+
+.market-price del {
+  text-decoration: line-through;
+  text-decoration-color: #e53935;
+  text-decoration-thickness: 2px;
+}
+
+.group-price {
+  color: #159447;
+  font-size: 25px;
+  font-weight: 900;
+  margin: 5px 0;
+}
+
+.saving {
+  color: #159447;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.price-caption {
+  color: #777;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
  
 </style>
 </head>
@@ -251,12 +287,12 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
 const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSGvkYVcOgMf8RkpBkPf21irs6o-zlUpArznzWY1qDS6VpZwS2KQ-27JKra4JCU_zsfXICkMa54T_X_/pub?gid=40191841&single=true&output=csv";
 
 const products = [
- {id:"tomato",name:"رب گوجه‌فرنگی",brand:"برند و قیمت پس از استعلام نهایی",image:"./images/tomato.jpg",ordered:0,target:200,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"rice",name:"برنج",brand:"نوع و برند پس از بررسی کیفیت",image:"./images/rice.jpg",ordered:0,target:300,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"oil",name:"روغن",brand:"برند و نوع پس از استعلام",image:"./images/oil.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"pinto-beans",name:"لوبیا چیتی",brand:"نوع و کیفیت پس از استعلام",image:"./images/pinto-beans.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"red-beans",name:"لوبیا قرمز",brand:"نوع و کیفیت پس از استعلام",image:"./images/red-beans.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"dishwashing",name:"مایع ظرفشویی",brand:"برند و حجم پس از استعلام",image:"./images/dishwashing.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"}
+ {id:"tomato",name:"رب گوجه‌فرنگی",brand:"چین چین",image:"./images/tomato.jpg",ordered:0,target:200,originalPrice: 330000,groupPrice: 285000,status:"در حال جمع‌آوری درخواست"},
+ {id:"rice",name:"برنج",brand:"عنبربو شوشتر",image:"./images/rice.jpg",ordered:0,target:300,originalPrice: 400000,groupPrice: 340000,status:"در حال جمع‌آوری درخواست"},
+ {id:"oil",name:"روغن",brand:"اویلا 810 گرمی",image:"./images/oil.jpg",ordered:0,target:100,originalPrice: 800000,groupPrice: 780000,status:"در حال جمع‌آوری درخواست"},
+ {id:"pinto-beans",name:"لوبیا چیتی",brand:"درجه یک خمین",image:"./images/pinto-beans.jpg",ordered:0,target:100,originalPrice: 320000,groupPrice: 250000,status:"در حال جمع‌آوری درخواست"},
+ {id:"red-beans",name:"لوبیا قرمز",brand:"درجه یک خمین",image:"./images/red-beans.jpg",ordered:0,target:100,originalPrice: 350000,groupPrice: 300000,status:"در حال جمع‌آوری درخواست"},
+ {id:"dishwashing",name:"مایع ظرفشویی",brand:" پریل لیمویی 3.75 لیتری",image:"./images/dishwashing.jpg",ordered:0,target:100,originalPrice: 955000,groupPrice: 850000,status:"در حال جمع‌آوری درخواست"}
 ];
 
 function normalizeText(value){
@@ -418,6 +454,9 @@ function order(id){
  }
 }
 
+
+ 
+
 render();
 loadStats();
 setInterval(loadStats,60000);
@@ -430,6 +469,10 @@ function render(){
    ? Math.min(100,Math.round((p.ordered/p.target)*100))
    : 0;
 
+  const originalPrice = Number(p.originalPrice || 0);
+  const groupPrice = Number(p.groupPrice || 0);
+  const saving = originalPrice - groupPrice;
+
   return `
    <article class="card">
     <div class="product-visual">
@@ -441,7 +484,26 @@ function render(){
 
      <div class="muted">${p.brand}</div>
 
-     <div class="price">${p.price}</div>
+     <div class="price-box">
+      <div class="market-price">
+       قیمت بازار:
+       <del>${originalPrice.toLocaleString('fa-IR')} تومان</del>
+      </div>
+
+      <div class="group-price">
+       ${groupPrice.toLocaleString('fa-IR')} تومان
+      </div>
+
+      <div class="saving">
+       ${saving > 0
+        ? saving.toLocaleString('fa-IR')+' تومان صرفه‌جویی'
+        : ''}
+      </div>
+
+      <div class="price-caption">
+       قیمت خرید گروهی هم‌خرید
+      </div>
+     </div>
 
      <div class="progress-row">
       <span>پیشرفت حدنصاب</span>
@@ -466,6 +528,10 @@ function render(){
   `;
  }).join("");
 }
+
+
+
+ 
 function order(id){
   const p = products.find(x => x.id === id);
   const form = document.getElementById("order-form");
