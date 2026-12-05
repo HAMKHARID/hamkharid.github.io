@@ -7,368 +7,125 @@
 <meta name="theme-color" content="#145c45">
 <title>هم‌خرید | با هم بخریم، به‌صرفه‌تر بخریم</title>
 <style>
+
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
-  /* سربرگ جدید هم‌خرید */
-.hero{
-  padding:25px 0 20px;
-  background:linear-gradient(135deg,#eff8f1,#ffffff);
-}
-.hero-grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:22px;
-  align-items:center;
-}
-.hero-art{
-  min-height:0;
-  background:#e7f3e9;
-  border-radius:22px;
-  padding:12px;
-  box-shadow:0 8px 25px #145c4518;
-}
-.hero-products{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-  height:210px;
-}
-.hero-products img{
-  width:100%;
-  height:100%;
-  object-fit:contain;
-  background:#fff;
-  border-radius:14px;
-  padding:5px;
-}
-.hero-products img:first-child{
-  grid-row:span 2;
-}
-.hero h1{
-  font-size:clamp(27px,4vw,40px);
-}
-.hero .eyebrow{
-  font-size:13px;
-}
-.hero .btn{
-  padding:8px 15px;
-  font-size:13px;
-}
-
-/* سه ویژگی هم‌خرید */
-.info-grid{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:15px;
-}
-.info{
-  text-align:center;
-  background:#eff8f1;
-  border:1px solid #dcecdf;
-  padding:15px 8px;
-  border-radius:16px;
-}
-.info .ico{
-  font-size:30px;
-  color:#087443;
-}
-.info b{
-  font-size:16px;
-  margin:5px 0;
-}
-.info .muted{
-  font-size:13px;
-}
-
-@media(max-width:760px){
-  .hero-grid{
-    grid-template-columns:1fr;
-  }
-  .hero-art{
-    min-height:0;
-  }
-  .hero-products{
-    height:180px;
-  }
-  .info-grid{
-    grid-template-columns:repeat(3,1fr);
-    gap:7px;
-  }
-  .info{
-    padding:12px 4px;
-  }
-  .info b{
-    font-size:13px;
-  }
-  .info .muted{
-    font-size:11px;
-  }
-}
-
-:root{--green:#145c45;--green2:#1d795b;--mint:#e9f5ef;--ink:#18332a;--muted:#687a72;--line:#e4ece7;--bg:#f7faf8;--orange:#f0a43a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.8}
-a{color:inherit;text-decoration:none}.wrap{width:min(1100px,92%);margin:auto}
-header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.nav{height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;color:var(--green)}
-.logo{width:42px;height:42px;border-radius:14px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:22px}
-.navlinks{display:flex;gap:22px;color:var(--muted);font-size:14px}.navlinks a:hover{color:var(--green)}
-.btn{border:0;border-radius:13px;background:var(--green);color:#fff;padding:12px 19px;font:700 14px Vazirmatn;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn:hover{background:var(--green2)}.btn.light{background:var(--mint);color:var(--green)}
-.hero{padding:54px 0 38px;background:radial-gradient(circle at 12% 15%,#d9eee3 0,transparent 28%),linear-gradient(135deg,#f1f8f3,#fff)}
-.hero-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:30px;align-items:center}
-.eyebrow{display:inline-block;background:#dcefe4;color:var(--green);padding:5px 12px;border-radius:30px;font-size:12px;font-weight:700}
-h1{font-size:clamp(30px,5vw,48px);line-height:1.45;margin:16px 0 10px;color:#123e30}
-.hero p{color:var(--muted);max-width:620px;margin:0 0 22px}
-.hero-art{min-height:230px;border-radius:28px;background:linear-gradient(145deg,#145c45,#278363);color:#fff;padding:24px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 45px #145c4522}
-.hero-art .big{font-size:52px}.hero-art strong{font-size:23px}.hero-art small{color:#d7eee2}
-.section{padding:38px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:20px}
-h2{margin:0;font-size:25px}.sub{color:var(--muted);font-size:14px;margin:5px 0 0}
+:root{--green:#075c3c;--green2:#087a4a;--mint:#eaf6eb;--ink:#18332a;--muted:#687a72;--line:#e1ebe3;--bg:#f7faf7;--gold:#f2bd28}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.8}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1100px,92%);margin:auto}
+header{background:#064c32;color:#fff;border-bottom:3px solid #d5e9d8;position:sticky;top:0;z-index:20;box-shadow:0 4px 16px #073e2b20}
+.nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:25px;color:#fff;white-space:nowrap}
+.logo{width:48px;height:48px;border-radius:14px;background:#fff;color:#087443;display:grid;place-items:center;font-size:29px;font-weight:800}
+.navlinks{display:flex;gap:26px;color:#eff8f0;font-size:14px;font-weight:600}
+.navlinks a:hover{color:#d5f17b}
+.btn{border:0;border-radius:13px;background:var(--green2);color:#fff;padding:10px 18px;font:700 14px Vazirmatn;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.2s}
+.btn:hover{background:#05643d;transform:translateY(-1px)}
+.btn.light{background:#e8f4e9;color:#075c3c}
+.hero{padding:18px 0 12px;background:linear-gradient(180deg,#edf7ed,#fff)}
+.hero-grid{display:block}
+.hero-copy{position:absolute;inset-inline-start:4%;top:50%;transform:translateY(-50%);width:43%;z-index:2;text-align:right}
+.hero-banner{height:340px;position:relative;overflow:hidden;border-radius:25px;background:#e8f5df url('./images/banner.png') center/cover no-repeat;box-shadow:0 10px 28px #164c2b20;border:1px solid #dcebdc}
+.eyebrow{display:inline-block;background:#e1f1d8;color:#075c3c;padding:5px 12px;border-radius:30px;font-size:13px;font-weight:800}
+h1{font-size:clamp(27px,3.4vw,40px);line-height:1.5;margin:12px 0 8px;color:#075638}
+.hero p{color:#344e3e;max-width:470px;margin:0 0 14px;font-size:15px}
+.hero .btn{padding:8px 15px;font-size:13px}
+.section{padding:30px 0}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:18px}
+h2{margin:0;font-size:25px;color:#075c3c}
+.sub{color:var(--muted);font-size:14px;margin:5px 0 0}
 .tag{font-size:12px;background:#fff3df;color:#87520d;padding:5px 10px;border-radius:30px}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.card{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 8px 24px #123e3008}
-.product-visual{
-  height:250px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:linear-gradient(135deg,#eff7f1,#e2f0e7);
-  padding:5px;
-  overflow:hidden;
-}
-.product-visual img{
-  width:100%;
-  height:100%;
-  object-fit:contain;
-  display:block;
-}
-.card-body{padding:18px}.card h3{margin:0 0 5px;font-size:18px}.muted{color:var(--muted);font-size:13px}
-.price{font-size:14px;font-weight:700;color:var(--green);margin:10px 0}
-.progress-row{display:flex;justify-content:space-between;font-size:12px;margin:14px 0 7px;color:var(--muted)}
-.track{height:10px;background:#edf2ee;border-radius:20px;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#1c805d,#63b88d);border-radius:20px;transition:width .4s}
-.card .btn{width:100%;margin-top:16px}
-.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
-.info{background:#fff;border:1px solid var(--line);padding:19px;border-radius:18px}.info b{display:block;margin:7px 0}.ico{font-size:27px}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.info{background:#eff8ed;border:1px solid #dcebdc;padding:15px 12px;border-radius:17px;text-align:center}
+.info b{display:block;margin:5px 0;font-size:16px}
+.ico{font-size:29px;color:#087443}
+.muted{color:var(--muted);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 5px 18px #14462812}
+.product-visual{height:225px;display:flex;align-items:center;justify-content:center;background:#f0f7ef;padding:8px;overflow:hidden}
+.product-visual img{width:100%;height:100%;object-fit:contain;display:block}
+.card-body{padding:15px}
+.card h3{margin:0 0 5px;font-size:18px}
+.price{font-size:15px;font-weight:800;color:#087443;margin:10px 0}
+.progress-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:12px 0 7px;color:var(--muted)}
+.track{height:10px;background:#edf2ee;border-radius:20px;overflow:hidden}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#1c805d,#63b88d);border-radius:20px;transition:width .4s}
+.card .btn{width:100%;margin-top:15px}
 .notice{background:#fff8e9;border:1px solid #f3dfb8;color:#76531e;padding:14px 16px;border-radius:14px;font-size:13px;margin-top:20px}
-.faq{display:grid;grid-template-columns:1fr 1fr;gap:14px}.faq article{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}.faq b{display:block;margin-bottom:5px}
-footer{background:#123e30;color:#e5f2eb;padding:30px 0;margin-top:25px}footer p{color:#c4d9cd;font-size:13px}
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.faq article{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.faq b{display:block;margin-bottom:5px}
+footer{background:#064c32;color:#e5f2eb;padding:28px 0;margin-top:25px}
+footer p{color:#c4d9cd;font-size:13px}
 footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:center}
-@media(max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-art{min-height:175px}.cards{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr}.faq{grid-template-columns:1fr}.navlinks{display:none}.section-head{align-items:start;flex-direction:column}.foot{flex-direction:column;align-items:flex-start!important}.nav{height:62px}}
-#productCards{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:18px;
+#order-form iframe{display:block}
+@media(max-width:760px){
+ .nav{min-height:65px}.brand{font-size:20px}.logo{width:40px;height:40px}
+ .navlinks{display:none}
+ .hero{padding:12px 0 8px}
+ .hero-banner{height:310px;background-position:58% center}
+ .hero-copy{inset-inline-start:3%;width:48%}
+ h1{font-size:25px}
+ .hero p{font-size:13px;line-height:1.7}
+ .info-grid{gap:7px}
+ .info{padding:12px 5px}
+ .info b{font-size:13px}
+ .info .muted{font-size:11px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .product-visual{height:165px}
+ .card-body{padding:10px}
+ .card h3{font-size:15px}
+ .price{font-size:13px}
+ .faq{grid-template-columns:1fr}
+ .section{padding:24px 0}
+ .section-head{align-items:start}
+ footer .foot{flex-direction:column;align-items:flex-start}
 }
-
-.card{
-  background:#fff;
-  border:1px solid #e3eee5;
-  border-radius:18px;
-  overflow:hidden;
-  box-shadow:0 5px 18px rgba(20,70,40,.08);
-}
-
-.product-visual{
-  height:220px;
-  padding:10px;
-  background:#f0f7ef;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  overflow:hidden;
-}
-
-.product-visual img{
-  width:100%;
-  height:100%;
-  object-fit:contain;
-  display:block;
-}
-
-.card-body{
-  padding:16px;
-}
-
-.card-body h3{
-  font-size:19px;
-  margin:5px 0 10px;
-}
-
-.price{
-  color:#087443;
-  font-size:17px;
-  font-weight:800;
-  margin:12px 0;
-}
-
-.card .btn{
-  width:100%;
-  border:0;
-  border-radius:12px;
-  background:#087A40;
-  color:white;
-  padding:12px;
-  font-weight:bold;
-  cursor:pointer;
-}
-
-@media(max-width:750px){
-  #productCards{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:10px;
-  }
-
-  .product-visual{
-    height:160px;
-  }
-
-  .card-body{
-    padding:10px;
-  }
-}
-
-@media(max-width:450px){
-  #productCards{
-    grid-template-columns:1fr;
-  }
-
-  .product-visual{
-    height:220px;
-  }
-}
-
-/* چیدمان نهایی و یکپارچه سربرگ */
-.hero {
-  padding: 28px 0 24px;
-}
-.hero-grid {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
-  gap: 24px;
-  align-items: center;
-}
-.hero-art {
-  width: 100%;
-  height: 250px;
-  min-height: 0;
-  padding: 12px;
-  display: block;
-  overflow: hidden;
-  border-radius: 22px;
-  background: #e7f3e9;
-  box-shadow: 0 8px 25px rgba(20, 92, 69, .10);
-}
-.hero-products {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-}
-.hero-products img {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  display: block;
-  object-fit: contain;
-  padding: 5px;
-  background: #fff;
-  border-radius: 13px;
-}
-.hero-products img:nth-child(1) {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-.hero-products img:nth-child(2) {
-  grid-column: 1;
-  grid-row: 1;
-}
-.hero-products img:nth-child(3) {
-  grid-column: 1;
-  grid-row: 2;
-}
-@media (max-width: 760px) {
-  .hero {
-    padding: 22px 0 18px;
-  }
-  .hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
-  .hero-art {
-    height: 210px;
-  }
-  .hero-products {
-    height: 100%;
-  }
+@media(max-width:430px){
+ .hero-banner{height:285px;background-position:60% center}
+ .hero-copy{width:52%;inset-inline-start:2%}
+ h1{font-size:21px}
+ .hero p{font-size:12px}
+ .hero .btn{font-size:11px;padding:7px 10px}
+ .cards{grid-template-columns:1fr}
+ .product-visual{height:215px}
+ .info-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 </style>
 </head>
 <body>
 <header><div class="wrap nav">
-  <a class="brand" href="#"><span class="logo">هـ</span> هم‌خرید</a>
-  <nav class="navlinks"><a href="#campaigns">خریدهای فعال</a><a href="#how">روش کار</a><a href="#faq">پرسش‌های متداول</a></nav>
-  <a class="btn" href="#campaigns">مشاهده کمپین‌ها</a>
+  <a class="brand" href="#"><span class="logo">🛒</span> هم‌خرید</a>
+  <nav class="navlinks">
+    <a href="#">خانه</a><a href="#campaigns">محصولات</a><a href="#how">روش خرید</a><a href="#faq">پرسش‌ها</a><a href="#order-form">تماس و ثبت درخواست</a>
+  </nav>
+  <a class="btn" href="#campaigns">مشاهده محصولات</a>
 </div></header>
 <main>
 
 <section class="hero">
  <div class="wrap hero-grid">
-
-  <div>
-   <span class="eyebrow">خرید گروهی در ایلام و شهرهای اطراف</span>
-
-   <h1>
-    با هم بخریم،<br>
-    <span style="color:#21815e">به‌صرفه‌تر بخریم.</span>
-   </h1>
-
-   <p>
-    سفارش‌ها را کنار هم جمع می‌کنیم تا کالاهای منتخب را
-    به‌صورت عمده تهیه کنیم. با همراهی هم، خریدی اقتصادی‌تر داشته باشیم.
-   </p>
-
-   <a class="btn" href="#campaigns">مشاهده محصولات ←</a>
-   <a class="btn light" href="#how" style="margin-right:7px">روش خرید</a>
-  </div>
-
-  <div class="hero-art">
-   <div class="hero-products">
-    <img src="./images/rice.jpg" alt="برنج">
-    <img src="./images/tomato.jpg" alt="رب گوجه فرنگی">
-    <img src="./images/oil.jpg" alt="روغن">
+  <div class="hero-banner">
+   <div class="hero-copy">
+    <span class="eyebrow">هم‌خرید؛ خرید گروهی در ایلام</span>
+    <h1>خرید گروهی در ایلام<br>و شهرهای اطراف</h1>
+    <p>با همراهی هم، کالاهای پرمصرف را به‌صرفه‌تر تهیه کنیم. درخواست خود را ثبت کنید تا پس از بررسی قیمت و شرایط، جزئیات اعلام شود.</p>
+    <a class="btn" href="#campaigns">مشاهده محصولات ❯</a>
    </div>
   </div>
-
  </div>
 </section>
-
-<section class="section wrap">
+<section class="section wrap" style="padding-top:10px;padding-bottom:18px">
  <div class="info-grid">
-
-  <div class="info">
-   <div class="ico">🛒</div>
-   <b>خرید جمعی</b>
-   <div class="muted">با همراهی هم،</div>
-  </div>
-
-  <div class="info">
-   <div class="ico">💚</div>
-   <b>صرفه اقتصادی</b>
-   <div class="muted">با کیفیت و ارزان،</div>
-  </div>
-
-  <div class="info">
-   <div class="ico">🚚</div>
-   <b>حذف واسطه‌ها</b>
-   <div class="muted">از کارخانه به خانه</div>
-  </div>
-
+  <div class="info"><div class="ico">🛒</div><b>خرید جمعی</b><div class="muted">با همراهی دیگران</div></div>
+  <div class="info"><div class="ico">🛡️</div><b>خرید مطمئن</b><div class="muted">شرایط شفاف پیش از خرید</div></div>
+  <div class="info"><div class="ico">🎧</div><b>پشتیبانی و پاسخگویی</b><div class="muted">همیشه در کنار شما</div></div>
  </div>
 </section>
 
-  
 <!-- کمپین‌های خرید گروهی -->
 <section class="section wrap" id="campaigns">
  <div class="section-head">
@@ -443,7 +200,7 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
 <script>
 /*
   تنظیمات مدیر سایت:
-  1) مقدار TALLY_FORM_URL را با لینک فرم منتشرشده Tally جایگزین کنید.
+  1) لینک فرم Tally در تابع order تنظیم شده است.
   2) برای هر کمپین مقدار ordered و target را به‌روز کنید.
   3) قیمت را فقط پس از استعلام قطعی و محاسبه هزینه حمل وارد کنید.
 */
