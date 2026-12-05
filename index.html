@@ -134,9 +134,19 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
 }
 
 .market-price del {
-  text-decoration: line-through;
-  text-decoration-color: #e53935;
-  text-decoration-thickness: 2px;
+  text-decoration: none;
+  position: relative;
+}
+
+.market-price del::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 50%;
+  height: 1.5px;
+  background: rgba(229, 57, 53, 0.55);
+  transform: rotate(-8deg);
 }
 
 .group-price {
