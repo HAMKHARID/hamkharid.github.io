@@ -127,12 +127,12 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
 */
 const TALLY_FORM_URL = "https://tally.so/embed/1W7YMM?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"; // فرم ثبت سفارش هم‌خرید
 const products = [
- {id:"tomato",name:"رب گوجه‌فرنگی",brand:"برند و قیمت پس از استعلام نهایی",emoji:"🥫",ordered:0,target:200,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"rice",name:"برنج",brand:"نوع و برند پس از بررسی کیفیت",emoji:"🍚",ordered:0,target:300,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"oil",name:"روغن",brand:"برند و نوع پس از استعلام",emoji:"🛢️",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"pinto-beans",name:"لوبیا چیتی",brand:"نوع و کیفیت پس از استعلام",emoji:"🫘",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"red-beans",name:"لوبیا قرمز",brand:"نوع و کیفیت پس از استعلام",emoji:"🫘",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
- {id:"dishwashing",name:"مایع ظرفشویی",brand:"برند و حجم پس از استعلام",emoji:"🧴",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"}
+ {id:"tomato",name:"رب گوجه‌فرنگی",brand:"برند و قیمت پس از استعلام نهایی",image:"./images/tomato.jpg",ordered:0,target:200,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
+ {id:"rice",name:"برنج",brand:"نوع و برند پس از بررسی کیفیت",image:"./images/rice.jpg",ordered:0,target:300,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
+ {id:"oil",name:"روغن",brand:"برند و نوع پس از استعلام",image:"./images/oil.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
+ {id:"pinto-beans",name:"لوبیا چیتی",brand:"نوع و کیفیت پس از استعلام",image:"./images/pinto-beans.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
+ {id:"red-beans",name:"لوبیا قرمز",brand:"نوع و کیفیت پس از استعلام",image:"./images/red-beans.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
+ {id:"dishwashing",name:"مایع ظرفشویی",brand:"برند و حجم پس از استعلام",image:"./images/dishwashing.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"}
 ];
 function render(){
  const host=document.getElementById("productCards");
