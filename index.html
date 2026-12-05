@@ -7,6 +7,101 @@
 <meta name="theme-color" content="#145c45">
 <title>هم‌خرید | با هم بخریم، به‌صرفه‌تر بخریم</title>
 <style>
+  /* سربرگ جدید هم‌خرید */
+.hero{
+  padding:25px 0 20px;
+  background:linear-gradient(135deg,#eff8f1,#ffffff);
+}
+.hero-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:22px;
+  align-items:center;
+}
+.hero-art{
+  min-height:0;
+  background:#e7f3e9;
+  border-radius:22px;
+  padding:12px;
+  box-shadow:0 8px 25px #145c4518;
+}
+.hero-products{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  height:210px;
+}
+.hero-products img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:#fff;
+  border-radius:14px;
+  padding:5px;
+}
+.hero-products img:first-child{
+  grid-row:span 2;
+}
+.hero h1{
+  font-size:clamp(27px,4vw,40px);
+}
+.hero .eyebrow{
+  font-size:13px;
+}
+.hero .btn{
+  padding:8px 15px;
+  font-size:13px;
+}
+
+/* سه ویژگی هم‌خرید */
+.info-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:15px;
+}
+.info{
+  text-align:center;
+  background:#eff8f1;
+  border:1px solid #dcecdf;
+  padding:15px 8px;
+  border-radius:16px;
+}
+.info .ico{
+  font-size:30px;
+  color:#087443;
+}
+.info b{
+  font-size:16px;
+  margin:5px 0;
+}
+.info .muted{
+  font-size:13px;
+}
+
+@media(max-width:760px){
+  .hero-grid{
+    grid-template-columns:1fr;
+  }
+  .hero-art{
+    min-height:0;
+  }
+  .hero-products{
+    height:180px;
+  }
+  .info-grid{
+    grid-template-columns:repeat(3,1fr);
+    gap:7px;
+  }
+  .info{
+    padding:12px 4px;
+  }
+  .info b{
+    font-size:13px;
+  }
+  .info .muted{
+    font-size:11px;
+  }
+}
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 :root{--green:#145c45;--green2:#1d795b;--mint:#e9f5ef;--ink:#18332a;--muted:#687a72;--line:#e4ece7;--bg:#f7faf8;--orange:#f0a43a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.8}
