@@ -393,6 +393,7 @@ function render(){
  }).join("");
 }
 
+
 async function loadStats(){
  try{
   const response = await fetch(CSV_URL + "&refresh=" + Date.now(), {
@@ -406,6 +407,7 @@ async function loadStats(){
 
   rows.slice(1).forEach(row=>{
    const name = normalizeText(row[0]);
+
    const product = products.find(
     p => normalizeText(p.name) === name
    );
@@ -414,6 +416,8 @@ async function loadStats(){
 
    const quantity = parseNumber(row[1]);
    const target = parseNumber(row[2]);
+   const marketPrice = parseNumber(row[4]);
+   const groupPrice = parseNumber(row[5]);
 
    if(Number.isFinite(quantity) && quantity >= 0){
     product.ordered = quantity;
@@ -421,6 +425,14 @@ async function loadStats(){
 
    if(Number.isFinite(target) && target > 0){
     product.target = target;
+   }
+
+   if(Number.isFinite(marketPrice) && marketPrice > 0){
+    product.originalPrice = marketPrice;
+   }
+
+   if(Number.isFinite(groupPrice) && groupPrice > 0){
+    product.groupPrice = groupPrice;
    }
   });
 
@@ -431,28 +443,6 @@ async function loadStats(){
  }
 }
 
-function order(id){
- const p = products.find(x=>x.id===id);
- const form = document.getElementById("order-form");
-
- if(p && form){
-  const iframe = form.querySelector("iframe");
-
-  if(iframe){
-   const baseUrl = "https://tally.so/embed/1W7YMM";
-   iframe.src = baseUrl +
-    "?alignLeft=0&hideTitle=1&transparentBackground=1&dynamicHeight=1&product=" +
-    encodeURIComponent(p.name);
-  }
-
-  form.scrollIntoView({
-   behavior:"smooth",
-   block:"start"
-  });
- } else {
-  alert("فرم یا محصول پیدا نشد.");
- }
-}
 
 
  
