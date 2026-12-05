@@ -247,6 +247,9 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
   2) برای هر کمپین مقدار ordered و target را به‌روز کنید.
   3) قیمت را فقط پس از استعلام قطعی و محاسبه هزینه حمل وارد کنید.
 */
+
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSGvkYVcOgMf8RkpBkPf21irs6o-zlUpArznzWY1qDS6VpZwS2KQ-27JKra4JCU_zsfXICkMa54T_X_/pub?gid=40191841&single=true&output=csv";
+
 const products = [
  {id:"tomato",name:"رب گوجه‌فرنگی",brand:"برند و قیمت پس از استعلام نهایی",image:"./images/tomato.jpg",ordered:0,target:200,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
  {id:"rice",name:"برنج",brand:"نوع و برند پس از بررسی کیفیت",image:"./images/rice.jpg",ordered:0,target:300,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
@@ -255,6 +258,170 @@ const products = [
  {id:"red-beans",name:"لوبیا قرمز",brand:"نوع و کیفیت پس از استعلام",image:"./images/red-beans.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"},
  {id:"dishwashing",name:"مایع ظرفشویی",brand:"برند و حجم پس از استعلام",image:"./images/dishwashing.jpg",ordered:0,target:100,price:"قیمت پس از تأیید تأمین‌کننده",status:"در حال جمع‌آوری درخواست"}
 ];
+
+function normalizeText(value){
+ return String(value || "")
+  .replace(/[يى]/g,"ی")
+  .replace(/ك/g,"ک")
+  .replace(/[\u200c\s]/g,"")
+  .trim();
+}
+
+function parseNumber(value){
+ let s = String(value || "")
+  .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+  .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  .replace(/٬/g,"")
+  .replace(/٫/g,".")
+  .replace(/,/g,"")
+  .replace(/[^\d.-]/g,"");
+
+ return Number(s);
+}
+
+function parseCSV(text){
+ const rows = [];
+ let row = [];
+ let cell = "";
+ let quoted = false;
+
+ for(let i=0;i<text.length;i++){
+  const ch = text[i];
+
+  if(ch === '"'){
+   if(quoted && text[i+1] === '"'){
+    cell += '"';
+    i++;
+   } else {
+    quoted = !quoted;
+   }
+  } else if(ch === "," && !quoted){
+   row.push(cell);
+   cell = "";
+  } else if((ch === "\n" || ch === "\r") && !quoted){
+   if(ch === "\r" && text[i+1] === "\n") i++;
+   row.push(cell);
+   if(row.some(x=>x.trim() !== "")) rows.push(row);
+   row = [];
+   cell = "";
+  } else {
+   cell += ch;
+  }
+ }
+
+ row.push(cell);
+ if(row.some(x=>x.trim() !== "")) rows.push(row);
+
+ return rows;
+}
+
+function render(){
+ const host = document.getElementById("productCards");
+
+ host.innerHTML = products.map(p=>{
+  const pct = p.target > 0
+   ? Math.min(100,Math.round((p.ordered/p.target)*100))
+   : 0;
+
+  return `
+   <article class="card">
+    <div class="product-visual">
+     <img src="${p.image}" alt="${p.name}">
+    </div>
+    <div class="card-body">
+     <h3>${p.name}</h3>
+     <div class="muted">${p.brand}</div>
+     <div class="price">${p.price}</div>
+
+     <div class="progress-row">
+      <span>پیشرفت حدنصاب</span>
+      <b>${p.ordered.toLocaleString('fa-IR')}
+      از ${p.target.toLocaleString('fa-IR')}</b>
+     </div>
+
+     <div class="track">
+      <div class="bar" style="width:${pct}%"></div>
+     </div>
+
+     <div class="progress-row">
+      <span>${p.status}</span>
+      <b>${pct.toLocaleString('fa-IR')}٪</b>
+     </div>
+
+     <button class="btn" onclick="order('${p.id}')">
+      ثبت درخواست این کالا
+     </button>
+    </div>
+   </article>
+  `;
+ }).join("");
+}
+
+async function loadStats(){
+ try{
+  const response = await fetch(CSV_URL + "&refresh=" + Date.now(), {
+   cache:"no-store"
+  });
+
+  if(!response.ok) throw new Error("خطا در دریافت آمار");
+
+  const csvText = await response.text();
+  const rows = parseCSV(csvText);
+
+  rows.slice(1).forEach(row=>{
+   const name = normalizeText(row[0]);
+   const product = products.find(
+    p => normalizeText(p.name) === name
+   );
+
+   if(!product) return;
+
+   const quantity = parseNumber(row[1]);
+   const target = parseNumber(row[2]);
+
+   if(Number.isFinite(quantity) && quantity >= 0){
+    product.ordered = quantity;
+   }
+
+   if(Number.isFinite(target) && target > 0){
+    product.target = target;
+   }
+  });
+
+  render();
+
+ } catch(error){
+  console.error("خطا در دریافت آمار هم‌خرید:",error);
+ }
+}
+
+function order(id){
+ const p = products.find(x=>x.id===id);
+ const form = document.getElementById("order-form");
+
+ if(p && form){
+  const iframe = form.querySelector("iframe");
+
+  if(iframe){
+   const baseUrl = "https://tally.so/embed/1W7YMM";
+   iframe.src = baseUrl +
+    "?alignLeft=0&hideTitle=1&transparentBackground=1&dynamicHeight=1&product=" +
+    encodeURIComponent(p.name);
+  }
+
+  form.scrollIntoView({
+   behavior:"smooth",
+   block:"start"
+  });
+ } else {
+  alert("فرم یا محصول پیدا نشد.");
+ }
+}
+
+render();
+loadStats();
+setInterval(loadStats,60000);
+
 function render(){
  const host=document.getElementById("productCards");
 
