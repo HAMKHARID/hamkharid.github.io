@@ -446,8 +446,8 @@ async function loadStats(){
    .filter(p =>
     p.id &&
     p.name &&
-    normalizeText(p.status) === normalizeText("فعال")
-   )
+    normalizeText(p.status) !== normalizeText("غیرفعال")
+)
    .sort((a,b) => a.sort - b.sort);
 
   products.splice(0, products.length, ...newProducts);
