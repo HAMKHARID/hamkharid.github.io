@@ -317,14 +317,7 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
 
 const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSGvkYVcOgMf8RkpBkPf21irs6o-zlUpArznzWY1qDS6VpZwS2KQ-27JKra4JCU_zsfXICkMa54T_X_/pub?gid=40191841&single=true&output=csv";
 
-const products = [
- {id:"tomato",name:"رب گوجه‌فرنگی",brand:"چین چین",image:"./images/tomato.jpg",ordered:0,target:200,originalPrice: 330000,groupPrice: 285000,status:"در حال جمع‌آوری درخواست"},
- {id:"rice",name:"برنج",brand:"عنبربو شوشتر",image:"./images/rice.jpg",ordered:0,target:300,originalPrice: 400000,groupPrice: 340000,status:"در حال جمع‌آوری درخواست"},
- {id:"oil",name:"روغن",brand:"اویلا 810 گرمی",image:"./images/oil.jpg",ordered:0,target:100,originalPrice: 800000,groupPrice: 780000,status:"در حال جمع‌آوری درخواست"},
- {id:"pinto-beans",name:"لوبیا چیتی",brand:"درجه یک خمین",image:"./images/pinto-beans.jpg",ordered:0,target:100,originalPrice: 320000,groupPrice: 250000,status:"در حال جمع‌آوری درخواست"},
- {id:"red-beans",name:"لوبیا قرمز",brand:"درجه یک خمین",image:"./images/red-beans.jpg",ordered:0,target:100,originalPrice: 350000,groupPrice: 300000,status:"در حال جمع‌آوری درخواست"},
- {id:"dishwashing",name:"مایع ظرفشویی",brand:" پریل لیمویی 3.75 لیتری",image:"./images/dishwashing.jpg",ordered:0,target:100,originalPrice: 955000,groupPrice: 850000,status:"در حال جمع‌آوری درخواست"}
-];
+const products = [];
 
 function normalizeText(value){
  return String(value || "")
@@ -425,54 +418,47 @@ function render(){
 }
 
 
+
 async function loadStats(){
  try{
   const response = await fetch(CSV_URL + "&refresh=" + Date.now(), {
    cache:"no-store"
   });
 
-  if(!response.ok) throw new Error("خطا در دریافت آمار");
+  if(!response.ok) throw new Error("خطا در دریافت اطلاعات");
 
   const csvText = await response.text();
   const rows = parseCSV(csvText);
 
-  rows.slice(1).forEach(row=>{
-   const name = normalizeText(row[0]);
+  const newProducts = rows.slice(1)
+   .map(row => ({
+    name: normalizeText(row[0]),
+    ordered: parseNumber(row[1]),
+    target: parseNumber(row[2]),
+    originalPrice: parseNumber(row[4]),
+    groupPrice: parseNumber(row[5]),
+    brand: row[6] || "",
+    image: row[7] || "",
+    status: row[8] || "در حال جمع‌آوری درخواست",
+    sort: parseNumber(row[9]),
+    id: normalizeText(row[10])
+   }))
+   .filter(p =>
+    p.id &&
+    p.name &&
+    normalizeText(p.status) === normalizeText("فعال")
+   )
+   .sort((a,b) => a.sort - b.sort);
 
-   const product = products.find(
-    p => normalizeText(p.name) === name
-   );
-
-   if(!product) return;
-
-   const quantity = parseNumber(row[1]);
-   const target = parseNumber(row[2]);
-   const marketPrice = parseNumber(row[4]);
-   const groupPrice = parseNumber(row[5]);
-
-   if(Number.isFinite(quantity) && quantity >= 0){
-    product.ordered = quantity;
-   }
-
-   if(Number.isFinite(target) && target > 0){
-    product.target = target;
-   }
-
-   if(Number.isFinite(marketPrice) && marketPrice > 0){
-    product.originalPrice = marketPrice;
-   }
-
-   if(Number.isFinite(groupPrice) && groupPrice > 0){
-    product.groupPrice = groupPrice;
-   }
-  });
+  products.splice(0, products.length, ...newProducts);
 
   render();
 
  } catch(error){
-  console.error("خطا در دریافت آمار هم‌خرید:",error);
+  console.error("خطا در دریافت اطلاعات هم‌خرید:",error);
  }
 }
+
 
 
 
