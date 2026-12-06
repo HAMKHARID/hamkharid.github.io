@@ -439,7 +439,7 @@ async function loadStats(){
     groupPrice: parseNumber(row[5]),
     brand: row[6] || "",
     image: row[7] || "",
-    status: row[8] || "در حال جمع‌آوری درخواست",
+    status: row[11] || "در حال جمع‌آوری درخواست",
     sort: parseNumber(row[9]),
     id: normalizeText(row[10])
    }))
