@@ -439,16 +439,19 @@ async function loadStats(){
     groupPrice: parseNumber(row[5]),
     brand: row[6] || "",
     image: row[7] || "",
-    status: row[11] || "در حال جمع‌آوری درخواست",
+    activeStatus: row[8] || "",
+status: row[11] || "در حال جمع‌آوری درخواست",
     sort: parseNumber(row[9]),
     id: normalizeText(row[10])
    }))
    .filter(p => {
- const state = String(p.status || "")
+ const state = String(p.activeStatus)
   .replace(/\s/g, "")
   .trim();
 
- return p.id && p.name && state !== "غیرفعال";
+ return p.id &&
+        p.name &&
+        state !== "غیرفعال";
 })
    .sort((a,b) => a.sort - b.sort);
 
