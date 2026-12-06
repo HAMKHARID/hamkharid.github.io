@@ -443,11 +443,13 @@ async function loadStats(){
     sort: parseNumber(row[9]),
     id: normalizeText(row[10])
    }))
-   .filter(p =>
- p.id &&
- p.name &&
- normalizeText(p.status).trim() !== "غیرفعال"
-)
+   .filter(p => {
+ const state = String(p.status || "")
+  .replace(/\s/g, "")
+  .trim();
+
+ return p.id && p.name && state !== "غیرفعال";
+})
    .sort((a,b) => a.sort - b.sort);
 
   products.splice(0, products.length, ...newProducts);
