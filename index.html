@@ -444,9 +444,9 @@ async function loadStats(){
     id: normalizeText(row[10])
    }))
    .filter(p =>
-    p.id &&
-    p.name &&
-    normalizeText(p.status) !== normalizeText("غیرفعال")
+ p.id &&
+ p.name &&
+ normalizeText(p.status).trim() !== "غیرفعال"
 )
    .sort((a,b) => a.sort - b.sort);
 
