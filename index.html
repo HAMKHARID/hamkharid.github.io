@@ -539,6 +539,7 @@ function updateCountdowns(){
 render();
 loadStats();
 setInterval(loadStats,60000);
+setInterval(updateCountdowns,1000);
 
 function render(){
  const host=document.getElementById("productCards");
