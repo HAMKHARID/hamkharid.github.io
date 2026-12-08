@@ -500,6 +500,39 @@ status: row[11] || "در حال جمع‌آوری درخواست",
 
 
 
+function updateCountdowns(){
+ document.querySelectorAll(".countdown").forEach(el=>{
+  const rawDate = el.dataset.end;
+
+  if(!rawDate){
+   el.textContent = "زمان پایان مشخص نشده";
+   return;
+  }
+
+  const end = new Date(rawDate.replace(" ","T"));
+  const now = new Date();
+  const diff = end.getTime() - now.getTime();
+
+  if(isNaN(end.getTime())){
+   el.textContent = "تاریخ نامعتبر";
+   return;
+  }
+
+  if(diff <= 0){
+   el.textContent = "کمپین به پایان رسیده";
+   return;
+  }
+
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const minutes = Math.floor((diff % 3600000) / 60000);
+  const seconds = Math.floor((diff % 60000) / 1000);
+
+  el.textContent =
+   `${days} روز و ${hours} ساعت و ${minutes} دقیقه و ${seconds} ثانیه`;
+ });
+}
+
 
  
 
@@ -550,6 +583,13 @@ function render(){
        قیمت خرید گروهی هم‌خرید
       </div>
      </div>
+
+     <div class="countdown-box">
+  <span>زمان باقی‌مانده تا پایان کمپین</span>
+  <strong class="countdown" data-end="${p.endDate}">
+    در حال محاسبه...
+  </strong>
+</div>
 
      <div class="progress-row">
       <span>پیشرفت حدنصاب</span>
