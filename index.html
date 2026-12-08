@@ -500,6 +500,7 @@ async function loadStats(){
     activeStatus: row[8] || "",
 status: row[11] || "در حال جمع‌آوری درخواست",
     endDate: row[12] || "",
+    buyers: parseNumber(row[13]),
     sort: parseNumber(row[9]),
     id: normalizeText(row[10])
    }))
