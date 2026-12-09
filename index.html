@@ -48,6 +48,24 @@ h2{margin:0;font-size:25px;color:#075c3c}
 .product-visual img{width:100%;height:100%;object-fit:contain;display:block}
 .card-body{padding:15px}
 .card h3{margin:0 0 5px;font-size:18px}
+ .favorite-btn{
+ position:absolute;
+ top:10px;
+ left:10px;
+ width:38px;
+ height:38px;
+ border:0;
+ border-radius:50%;
+ background:#fff;
+ box-shadow:0 2px 8px #0002;
+ font-size:21px;
+ cursor:pointer;
+ z-index:2;
+}
+
+.card{
+ position:relative;
+}
 .price{font-size:15px;font-weight:800;color:#087443;margin:10px 0}
 .progress-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:12px 0 7px;color:var(--muted)}
  
@@ -406,7 +424,7 @@ function parseCSV(text){
 }
 
  
-function render(){
+
  const host = document.getElementById("productCards");
 
  host.innerHTML = products.map(p=>{
@@ -473,6 +491,23 @@ function invite(id){
  }else{
   prompt("متن دعوت را کپی کن:",message);
  }
+}
+
+ function getFavorites(){
+ return JSON.parse(localStorage.getItem("hamkharid_favorites") || "[]");
+}
+
+function toggleFavorite(id){
+ let favorites = getFavorites();
+
+ if(favorites.includes(id)){
+  favorites = favorites.filter(x => x !== id);
+ }else{
+  favorites.push(id);
+ }
+
+ localStorage.setItem("hamkharid_favorites", JSON.stringify(favorites));
+ render();
 }
 
 
@@ -581,6 +616,11 @@ function render(){
 
   return `
    <article class="card">
+   <button class="favorite-btn"
+ onclick="toggleFavorite('${p.id}')"
+ title="افزودن به علاقه‌مندی‌ها">
+ ${getFavorites().includes(p.id) ? "❤️" : "🤍"}
+</button>
     <div class="product-visual">
      <img src="${p.image}" alt="${p.name}">
     </div>
