@@ -21,6 +21,65 @@ header{background:#064c32;color:#fff;border-bottom:3px solid #d5e9d8;position:st
 .logo{width:48px;height:48px;border-radius:14px;background:#fff;color:#087443;display:grid;place-items:center;font-size:29px;font-weight:800}
 .navlinks{display:flex;gap:26px;color:#eff8f0;font-size:14px;font-weight:600}
 .navlinks a:hover{color:#d5f17b}
+
+.favorites-dropdown{
+ position:absolute;
+ top:75px;
+ right:50%;
+ transform:translateX(50%);
+ width:320px;
+ max-width:90%;
+ background:#fff;
+ border:1px solid var(--line);
+ border-radius:14px;
+ box-shadow:0 8px 25px #0002;
+ padding:14px;
+ z-index:1000;
+}
+
+.favorites-title{
+ font-weight:800;
+ color:var(--green);
+ margin-bottom:12px;
+}
+
+.favorite-item{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ padding:9px 0;
+ border-bottom:1px solid #eee;
+}
+
+.favorite-item img{
+ width:48px;
+ height:48px;
+ object-fit:contain;
+ border-radius:8px;
+ background:#f0f7ef;
+}
+
+.favorite-item span{
+ flex:1;
+ font-size:13px;
+ font-weight:600;
+}
+
+.favorite-item button{
+ border:0;
+ background:#fff0f0;
+ color:#b42318;
+ border-radius:8px;
+ padding:7px 10px;
+ cursor:pointer;
+}
+
+.empty-favorites{
+ font-size:13px;
+ color:var(--muted);
+ text-align:center;
+}
+ 
 .btn{border:0;border-radius:13px;background:var(--green2);color:#fff;padding:10px 18px;font:700 14px Vazirmatn;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.2s}
 .btn:hover{background:#05643d;transform:translateY(-1px)}
 .btn.light{background:#e8f4e9;color:#075c3c}
@@ -241,9 +300,18 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
   <a href="#faq">پرسش‌ها</a>
   <a href="#order-form">ثبت درخواست</a>
   <a href="https://tally.so/r/zEqq11" target="_blank" rel="noopener">درخواست نمایندگی</a>
+   <a href="#" onclick="toggleFavoritesMenu();return false;">
+ ❤️ علاقه‌مندی‌ها <span id="favoriteCount">۰</span>
+</a>
 </nav>
   <a class="btn" href="#campaigns">مشاهده محصولات</a>
 </div></header>
+
+<div id="favoritesDropdown" class="favorites-dropdown" style="display:none">
+ <div class="favorites-title">❤️ علاقه‌مندی‌های من</div>
+ <div id="favoriteProducts"></div>
+</div>
+ 
 <main>
 
 < class="hero">
@@ -286,16 +354,6 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
  </div>
 </section>
 
-<!-- علاقه‌مندی‌های کاربر -->
-<section class="section wrap" id="favorites-section" style="display:none">
- <div class="section-head">
-  <div>
-   <h2>❤️ علاقه‌مندی‌های من</h2>
-   <p class="sub">کالاهایی که ذخیره کرده‌اید.</p>
-  </div>
- </div>
- <div class="cards" id="favoriteProducts"></div>
-</section>
  
 <!-- کمپین‌های خرید گروهی -->
 <section class="section wrap" id="campaigns">
@@ -704,40 +762,40 @@ function render(){
  renderFavorites();
 }
 
+function toggleFavoritesMenu(){
+ const menu = document.getElementById("favoritesDropdown");
+
+ if(menu.style.display === "none" || !menu.style.display){
+  renderFavorites();
+  menu.style.display = "block";
+ }else{
+  menu.style.display = "none";
+ }
+}
+ 
 function renderFavorites(){
  const favorites = getFavorites();
- const section = document.getElementById("favorites-section");
+
  const host = document.getElementById("favoriteProducts");
+ const count = document.getElementById("favoriteCount");
+
+ count.textContent = favorites.length.toLocaleString('fa-IR');
 
  const favoriteProducts = products.filter(p =>
   favorites.includes(p.id)
  );
 
  if(!favoriteProducts.length){
-  section.style.display = "none";
-  host.innerHTML = "";
+  host.innerHTML = '<p class="empty-favorites">هنوز کالایی انتخاب نکرده‌اید.</p>';
   return;
  }
 
- section.style.display = "block";
-
  host.innerHTML = favoriteProducts.map(p => `
-  <article class="card">
-   <div class="product-visual">
-    <img src="${p.image}" alt="${p.name}">
-   </div>
-   <div class="card-body">
-    <h3>${p.name}</h3>
-    <div class="muted">${p.brand}</div>
-    <button class="btn" onclick="order('${p.id}')">
-     ثبت درخواست این کالا
-    </button>
-    <button class="btn" style="background:#fff0f0;color:#b42318;margin-top:8px"
-     onclick="toggleFavorite('${p.id}')">
-     حذف از علاقه‌مندی‌ها
-    </button>
-   </div>
-  </article>
+  <div class="favorite-item">
+   <img src="${p.image}" alt="${p.name}">
+   <span>${p.name}</span>
+   <button onclick="toggleFavorite('${p.id}')" title="حذف از علاقه‌مندی‌ها">✕</button>
+  </div>
  `).join("");
 }
 
