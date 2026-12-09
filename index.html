@@ -629,6 +629,11 @@ function render(){
      </div>
 
      <div class="progress-row">
+  <span>تعداد درخواست‌کنندگان</span>
+  <b>${(p.buyers || 0).toLocaleString('fa-IR')} نفر</b>
+</div>
+
+     <div class="progress-row">
       <span>${p.status}</span>
       <b>${pct.toLocaleString('fa-IR')}٪</b>
      </div>
