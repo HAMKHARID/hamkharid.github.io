@@ -59,6 +59,21 @@ header{background:#064c32;color:#fff;border-bottom:3px solid #d5e9d8;position:st
  background:#f0f7ef;
 }
 
+ .favorite-item a{
+ color:var(--green);
+ text-decoration:none;
+}
+
+.favorite-item a:hover{
+ color:#087443;
+}
+
+.favorite-product-name{
+ flex:1;
+ font-size:13px;
+ font-weight:600;
+}
+
 .favorite-item span{
  flex:1;
  font-size:13px;
@@ -504,7 +519,7 @@ function parseCSV(text){
    : 0;
 
   return `
-   <article class="card">
+   <article class="card" id="product-${p.id}">
     <div class="product-visual">
      <img src="${p.image}" alt="${p.name}">
     </div>
@@ -772,6 +787,10 @@ function toggleFavoritesMenu(){
   menu.style.display = "none";
  }
 }
+
+function closeFavoritesMenu(){
+ document.getElementById("favoritesDropdown").style.display = "none";
+}
  
 function renderFavorites(){
  const favorites = getFavorites();
@@ -792,8 +811,13 @@ function renderFavorites(){
 
  host.innerHTML = favoriteProducts.map(p => `
   <div class="favorite-item">
-   <img src="${p.image}" alt="${p.name}">
-   <span>${p.name}</span>
+   <a href="#product-${p.id}" onclick="closeFavoritesMenu()">
+    <img src="${p.image}" alt="${p.name}">
+   </a>
+   <a href="#product-${p.id}" class="favorite-product-name"
+      onclick="closeFavoritesMenu()">
+    ${p.name}
+   </a>
    <button onclick="toggleFavorite('${p.id}')" title="حذف از علاقه‌مندی‌ها">✕</button>
   </div>
  `).join("");
