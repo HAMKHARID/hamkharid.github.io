@@ -286,6 +286,17 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
  </div>
 </section>
 
+<!-- علاقه‌مندی‌های کاربر -->
+<section class="section wrap" id="favorites-section" style="display:none">
+ <div class="section-head">
+  <div>
+   <h2>❤️ علاقه‌مندی‌های من</h2>
+   <p class="sub">کالاهایی که ذخیره کرده‌اید.</p>
+  </div>
+ </div>
+ <div class="cards" id="favoriteProducts"></div>
+</section>
+ 
 <!-- کمپین‌های خرید گروهی -->
 <section class="section wrap" id="campaigns">
  <div class="section-head">
@@ -690,9 +701,45 @@ function render(){
    </article>
   `;
  }).join("");
+ renderFavorites();
 }
 
+function renderFavorites(){
+ const favorites = getFavorites();
+ const section = document.getElementById("favorites-section");
+ const host = document.getElementById("favoriteProducts");
 
+ const favoriteProducts = products.filter(p =>
+  favorites.includes(p.id)
+ );
+
+ if(!favoriteProducts.length){
+  section.style.display = "none";
+  host.innerHTML = "";
+  return;
+ }
+
+ section.style.display = "block";
+
+ host.innerHTML = favoriteProducts.map(p => `
+  <article class="card">
+   <div class="product-visual">
+    <img src="${p.image}" alt="${p.name}">
+   </div>
+   <div class="card-body">
+    <h3>${p.name}</h3>
+    <div class="muted">${p.brand}</div>
+    <button class="btn" onclick="order('${p.id}')">
+     ثبت درخواست این کالا
+    </button>
+    <button class="btn" style="background:#fff0f0;color:#b42318;margin-top:8px"
+     onclick="toggleFavorite('${p.id}')">
+     حذف از علاقه‌مندی‌ها
+    </button>
+   </div>
+  </article>
+ `).join("");
+}
 
  
 function order(id){
