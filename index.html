@@ -24,10 +24,6 @@ header{background:#064c32;color:#fff;border-bottom:3px solid #d5e9d8;position:st
 
 .favorite-menu-anchor{
  position:relative;
-}
-
-.favorite-menu-anchor{
- position:relative;
  display:inline-block;
 }
 
@@ -208,8 +204,8 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
  .card h3{font-size:15px}
  .price{font-size:13px}
  .faq{grid-template-columns:1fr}
- .{padding:24px 0}
- .-head{align-items:start}
+ .section{padding:24px 0}
+ .section-head{align-items:start}
  footer .foot{flex-direction:column;align-items:flex-start}
 }
 @media(max-width:430px){
@@ -312,23 +308,6 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
   line-height: 1.8;
 }
  
-.favorites-dropdown{
- position:fixed !important;
- top:75px !important;
- right:20px !important;
- left:auto !important;
- transform:none !important;
- width:340px;
- max-width:calc(100vw - 30px);
- max-height:70vh;
- overflow-y:auto;
- background:#fff;
- border:1px solid #ddd;
- border-radius:14px;
- box-shadow:0 8px 30px #0003;
- padding:14px;
- z-index:99999;
-}
  
 </style>
 </head>
@@ -358,7 +337,7 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
 
 <main>
 
-< class="hero">
+<section class="hero">
  <div class="wrap hero-grid">
   <div class="hero-banner">
    <div class="hero-copy">
@@ -369,8 +348,8 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
    </div>
   </div>
  </div>
+</section>
 
- 
  <section class="intro-message">
   هم‌خرید، کالاهای پرمصرف را مستقیماً از کارخانه، با حذف واسطه‌ها و قیمت منصفانه، به خانه شما می‌رساند.
 </section>
@@ -540,50 +519,6 @@ function parseCSV(text){
 
  
 
- const host = document.getElementById("productCards");
-
- host.innerHTML = products.map(p=>{
-  const pct = p.target > 0
-   ? Math.min(100,Math.round((p.ordered/p.target)*100))
-   : 0;
-
-  return `
-   <article class="card" id="product-${p.id}">
-    <div class="product-visual">
-     <img src="${p.image}" alt="${p.name}">
-    </div>
-    <div class="card-body">
-     <h3>${p.name}</h3>
-     <div class="muted">${p.brand}</div>
-     <div class="price">${p.price}</div>
-
-     <div class="progress-row">
-      <span>پیشرفت حدنصاب</span>
-      <b>${p.ordered.toLocaleString('fa-IR')}
-      از ${p.target.toLocaleString('fa-IR')}</b>
-     </div>
-
-     <div class="track">
-      <div class="bar" style="width:${pct}%"></div>
-     </div>
-
-     <div class="progress-row">
-      <span>${p.status}</span>
-      <b>${pct.toLocaleString('fa-IR')}٪</b>
-     </div>
-
-     <button class="btn" onclick="order('${p.id}')">
-      ثبت درخواست این کالا
-     </button>
-
-     <button class="btn" style="background:#e8f3ed;color:#145c45;margin-top:8px"
-      onclick="invite('${p.id}')">
-      دعوت دوستان
-     </button>
-    </div>
-   </article>
-  `;
- }).join("");
 
 
 function invite(id){
@@ -729,7 +664,7 @@ function render(){
   const saving = originalPrice - groupPrice;
 
   return `
-   <article class="card">
+   <article class="card" id="product-${p.id}">
    <button class="favorite-btn"
  onclick="toggleFavorite('${p.id}')"
  title="افزودن به علاقه‌مندی‌ها">
@@ -822,23 +757,13 @@ function closeFavoritesMenu(){
 }
 
 function goToFavorite(id){
-
- const card = Array.from(document.querySelectorAll("article.card"))
-  .find(el => el.id === "product-" + String(id));
-
+ const card = document.getElementById("product-" + String(id));
  closeFavoritesMenu();
-
  if(!card){
   alert("کارت محصول پیدا نشد؛ شناسه: " + id);
   return;
  }
-
- setTimeout(() => {
-  card.scrollIntoView({
-   behavior:"smooth",
-   block:"center"
-  });
- }, 300);
+ card.scrollIntoView({behavior:"smooth", block:"center"});
 }
  
 function renderFavorites(){
