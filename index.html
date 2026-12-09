@@ -823,21 +823,22 @@ function closeFavoritesMenu(){
 
 function goToFavorite(id){
 
- const card = document.getElementById("product-" + id);
+ const card = Array.from(document.querySelectorAll("article.card"))
+  .find(el => el.id === "product-" + String(id));
 
  closeFavoritesMenu();
 
  if(!card){
-  alert("کارت این محصول پیدا نشد.");
+  alert("کارت محصول پیدا نشد؛ شناسه: " + id);
   return;
  }
 
- setTimeout(function(){
+ setTimeout(() => {
   card.scrollIntoView({
    behavior:"smooth",
    block:"center"
   });
- }, 200);
+ }, 300);
 }
  
 function renderFavorites(){
