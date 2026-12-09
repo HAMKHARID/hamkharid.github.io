@@ -791,6 +791,19 @@ function toggleFavoritesMenu(){
 function closeFavoritesMenu(){
  document.getElementById("favoritesDropdown").style.display = "none";
 }
+
+function goToFavorite(id){
+ const card = document.getElementById("product-" + id);
+
+ closeFavoritesMenu();
+
+ if(card){
+  card.scrollIntoView({
+   behavior:"smooth",
+   block:"center"
+  });
+ }
+}
  
 function renderFavorites(){
  const favorites = getFavorites();
@@ -811,13 +824,14 @@ function renderFavorites(){
 
  host.innerHTML = favoriteProducts.map(p => `
   <div class="favorite-item">
-   <a href="#product-${p.id}" onclick="closeFavoritesMenu()">
-    <img src="${p.image}" alt="${p.name}">
-   </a>
-   <a href="#product-${p.id}" class="favorite-product-name"
-      onclick="closeFavoritesMenu()">
-    ${p.name}
-   </a>
+   <a href="javascript:void(0)" onclick="goToFavorite('${p.id}')">
+ <img src="${p.image}" alt="${p.name}">
+</a>
+
+<a href="javascript:void(0)" class="favorite-product-name"
+   onclick="goToFavorite('${p.id}')">
+ ${p.name}
+</a>
    <button onclick="toggleFavorite('${p.id}')" title="حذف از علاقه‌مندی‌ها">✕</button>
   </div>
  `).join("");
