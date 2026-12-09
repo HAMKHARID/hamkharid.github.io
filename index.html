@@ -822,16 +822,22 @@ function closeFavoritesMenu(){
 }
 
 function goToFavorite(id){
+
  const card = document.getElementById("product-" + id);
 
  closeFavoritesMenu();
 
- if(card){
+ if(!card){
+  alert("کارت این محصول پیدا نشد.");
+  return;
+ }
+
+ setTimeout(function(){
   card.scrollIntoView({
    behavior:"smooth",
    block:"center"
   });
- }
+ }, 200);
 }
  
 function renderFavorites(){
