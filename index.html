@@ -701,12 +701,6 @@ function updateCountdowns(){
 
 
  
-render();
-renderCart();
-loadStats();
-setInterval(loadStats,60000);
-setInterval(updateCountdowns,1000);
-
 function render(){
  const host=document.getElementById("productCards");
  if(!host) return;
@@ -1021,6 +1015,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if(clearButton) clearButton.addEventListener("click",clearCart);
   renderCart();
 });
+
+// اجرای اولیه پس از مقداردهی سبد خرید
 render();
+renderCart();
+loadStats();
+setInterval(loadStats,60000);
+setInterval(updateCountdowns,1000);
 </script>
 </body></html>
