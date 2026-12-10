@@ -1045,7 +1045,7 @@ function checkoutCart(){
   }
 
   const baseUrl = "https://tally.so/embed/1W7YMM";
-  iframe.src = baseUrl + "?alignLeft=0&hideTitle=1&transparentBackground=1&dynamicHeight=1&cart_summary=" + encodeURIComponent(summary) + "&cart_total=" + encodeURIComponent(String(total)) + "&cart_count=" + encodeURIComponent(String(count));
+  iframe.src = baseUrl + "?alignLeft=0&hideTitle=1&transparentBackground=1&dynamicHeight=1&cart=" + encodeURIComponent(summary);
   form.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
