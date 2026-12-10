@@ -122,6 +122,7 @@ h2{margin:0;font-size:25px;color:#075c3c}
 .info b{display:block;margin:5px 0;font-size:16px}
 .ico{font-size:29px;color:#087443}
 .muted{color:var(--muted);font-size:13px}
+.products-message{grid-column:1/-1;text-align:center;padding:28px 16px;background:#fff;border:1px dashed #b9d5c2;border-radius:16px;color:#52685b;font-weight:600}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 5px 18px #14462812}
 .product-visual{height:225px;display:flex;align-items:center;justify-content:center;background:#f0f7ef;padding:8px;overflow:hidden}
@@ -514,11 +515,15 @@ const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSGvkYVcOgMf8Rk
 const products = [];
 
 function normalizeText(value){
- return String(value || "")
+ return String(value == null ? "" : value)
+  .replace(/^\uFEFF/,"")
   .replace(/[يى]/g,"ی")
   .replace(/ك/g,"ک")
-  .replace(/[\u200c\s]/g,"")
   .trim();
+}
+
+function normalizeStatus(value){
+ return normalizeText(value).replace(/[\u200c\s]/g,"");
 }
 
 function parseNumber(value){
@@ -534,42 +539,43 @@ function parseNumber(value){
 }
 
 function parseCSV(text){
+ text = String(text || "").replace(/^\uFEFF/, "");
+ const firstLine = (text.split(/\r?\n/, 1)[0] || "");
+ const counts = {",":0, "\t":0, ";":0};
+ let quotedHeader = false;
+ for(let i=0;i<firstLine.length;i++){
+  const ch = firstLine[i];
+  if(ch === '"'){
+   if(quotedHeader && firstLine[i+1] === '"'){ i++; continue; }
+   quotedHeader = !quotedHeader;
+  } else if(!quotedHeader && Object.prototype.hasOwnProperty.call(counts,ch)){
+   counts[ch]++;
+  }
+ }
+ const delimiter = Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
  const rows = [];
  let row = [];
  let cell = "";
  let quoted = false;
-
  for(let i=0;i<text.length;i++){
   const ch = text[i];
-
   if(ch === '"'){
-   if(quoted && text[i+1] === '"'){
-    cell += '"';
-    i++;
-   } else {
-    quoted = !quoted;
-   }
-  } else if(ch === "," && !quoted){
-   row.push(cell);
-   cell = "";
+   if(quoted && text[i+1] === '"'){ cell += '"'; i++; }
+   else quoted = !quoted;
+  } else if(ch === delimiter && !quoted){
+   row.push(cell); cell = "";
   } else if((ch === "\n" || ch === "\r") && !quoted){
    if(ch === "\r" && text[i+1] === "\n") i++;
    row.push(cell);
-   if(row.some(x=>x.trim() !== "")) rows.push(row);
-   row = [];
-   cell = "";
-  } else {
-   cell += ch;
-  }
+   if(row.some(x=>String(x).trim() !== "")) rows.push(row);
+   row = []; cell = "";
+  } else cell += ch;
  }
-
  row.push(cell);
- if(row.some(x=>x.trim() !== "")) rows.push(row);
-
+ if(row.some(x=>String(x).trim() !== "")) rows.push(row);
  return rows;
 }
 
- 
 
 
 
@@ -596,7 +602,10 @@ function invite(id){
 }
 
  function getFavorites(){
- return JSON.parse(localStorage.getItem("hamkharid_favorites") || "[]");
+ try{
+  const value = JSON.parse(localStorage.getItem("hamkharid_favorites") || "[]");
+  return Array.isArray(value) ? value : [];
+ }catch(error){ return []; }
 }
 
 function toggleFavorite(id){
@@ -615,15 +624,16 @@ function toggleFavorite(id){
 
  
 async function loadStats(){
+ const host = document.getElementById("productCards");
  try{
-  const response = await fetch(CSV_URL + "&refresh=" + Date.now(), {
-   cache:"no-store"
-  });
-
-  if(!response.ok) throw new Error("خطا در دریافت اطلاعات");
-
+  const response = await fetch(CSV_URL + "&refresh=" + Date.now(), {cache:"no-store"});
+  if(!response.ok) throw new Error("دریافت اطلاعات از گوگل‌شیت ناموفق بود (" + response.status + ")");
   const csvText = await response.text();
+  if(!csvText || /<html[\s>]/i.test(csvText.slice(0,500))) {
+   throw new Error("به‌جای فایل CSV، صفحه وب دریافت شد. انتشار برگه آمار را بررسی کنید.");
+  }
   const rows = parseCSV(csvText);
+  if(rows.length < 2) throw new Error("در خروجی گوگل‌شیت، ردیف محصولی پیدا نشد.");
 
   const newProducts = rows.slice(1)
    .map(row => ({
@@ -632,32 +642,25 @@ async function loadStats(){
     target: parseNumber(row[2]),
     originalPrice: parseNumber(row[4]),
     groupPrice: parseNumber(row[5]),
-    brand: row[6] || "",
-    image: row[7] || "",
-    activeStatus: row[8] || "",
-status: row[11] || "در حال جمع‌آوری درخواست",
-    endDate: row[12] || "",
+    brand: normalizeText(row[6]),
+    image: normalizeText(row[7]),
+    activeStatus: normalizeText(row[8]),
+    status: normalizeText(row[11]) || "در حال جمع‌آوری درخواست",
+    endDate: normalizeText(row[12]),
     buyers: parseNumber(row[13]),
     sort: parseNumber(row[9]),
     id: normalizeText(row[10])
    }))
-   .filter(p => {
- const state = String(p.activeStatus)
-  .replace(/\s/g, "")
-  .trim();
-
- return p.id &&
-        p.name &&
-        state !== "غیرفعال";
-})
-   .sort((a,b) => a.sort - b.sort);
+   .filter(p => p.id && p.name && normalizeStatus(p.activeStatus) !== "غیرفعال")
+   .sort((a,b) => (a.sort || 9999) - (b.sort || 9999));
 
   products.splice(0, products.length, ...newProducts);
-
   render();
-
  } catch(error){
-  console.error("خطا در دریافت اطلاعات هم‌خرید:",error);
+  console.error("خطا در دریافت اطلاعات هم‌خرید:", error);
+  if(host && products.length === 0){
+   host.innerHTML = '<div class="products-message">بارگذاری محصولات انجام نشد. لطفاً چند لحظه بعد صفحه را تازه‌سازی کنید.</div>';
+  }
  }
 }
 
@@ -706,6 +709,13 @@ setInterval(updateCountdowns,1000);
 
 function render(){
  const host=document.getElementById("productCards");
+ if(!host) return;
+ if(!products.length){
+  host.innerHTML = '<div class="products-message">در حال دریافت محصولات فعال هم‌خرید...</div>';
+  renderFavorites();
+  renderCart();
+  return;
+ }
 
  host.innerHTML=products.map(p=>{
   const pct=p.target > 0
@@ -780,8 +790,8 @@ function render(){
       <b>${pct.toLocaleString('fa-IR')}٪</b>
      </div>
 
-     <button class="btn" onclick="order('${p.id}')">
-      ثبت درخواست این کالا
+     <button class="btn" onclick="addToCart('${p.id}')">
+      افزودن به سبد خرید
      </button>
      <button class="btn" style="background:#e8f3ed;color:#145c45;margin-top:8px"
  onclick="invite('${p.id}')">
@@ -824,8 +834,8 @@ function renderFavorites(){
 
  const host = document.getElementById("favoriteProducts");
  const count = document.getElementById("favoriteCount");
-
- count.textContent = favorites.length.toLocaleString('fa-IR');
+ if(count) count.textContent = favorites.length.toLocaleString('fa-IR');
+ if(!host) return;
 
  const favoriteProducts = products.filter(p =>
   favorites.includes(p.id)
