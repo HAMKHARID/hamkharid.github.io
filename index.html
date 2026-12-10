@@ -349,7 +349,7 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
   <a href="#campaigns">محصولات</a>
   <a href="#how">روش خرید</a>
   <a href="#faq">پرسش‌ها</a>
-  <a href="#order-form">ثبت درخواست</a>
+  <a href="#" onclick="openOrderForm();return false;">ثبت‌نام</a>
   <a href="https://tally.so/r/zEqq11" target="_blank" rel="noopener">درخواست نمایندگی</a>
    <span class="favorite-menu-anchor">
  <a href="#" onclick="toggleFavoritesMenu();return false;">
@@ -443,42 +443,13 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
     <span id="cartTotal">۰ تومان</span>
    </div>
    <div class="cart-actions">
-    <button class="btn" type="button" id="checkoutCartButton">ثبت یکجای درخواست‌ها</button>
+    <button class="btn" type="button" id="checkoutCartButton">ادامه و ثبت‌نام</button>
     <button class="btn light" type="button" id="clearCartButton">خالی کردن سبد</button>
    </div>
    <div class="cart-hint">مبالغ تقریبی و بر اساس قیمت گروهی نمایش داده می‌شوند. قیمت و شرایط نهایی پیش از خرید اعلام خواهد شد.</div>
   </div>
  </div>
 </section>
-
-<!-- فرم ثبت درخواست -->
-<section class="section wrap" id="order-form">
- <div class="section-head">
-  <div>
-   <h2>ثبت درخواست خرید</h2>
-   <p class="sub">فرم زیر را تکمیل کنید تا درخواست شما ثبت شود.</p>
-  </div>
- </div>
-
- <div style="max-width:650px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px;overflow:hidden">
-  <iframe
-   data-tally-src="https://tally.so/embed/1W7YMM?alignLeft=0&hideTitle=1&transparentBackground=1&dynamicHeight=1"
-   loading="lazy"
-   width="100%"
-   height="400"
-   frameborder="0"
-   marginheight="0"
-   marginwidth="0"
-   title="فرم ثبت درخواست هم‌خرید">
-  </iframe>
- </div>
-</section>
-
-
-<script src="https://tally.so/widgets/embed.js"></script>
-<script>
-  Tally.loadEmbeds();
-</script>
 
 <section class="section wrap" id="how">
  <div class="section-head"><div><h2>روش کار هم‌خرید</h2><p class="sub">چهار قدم ساده تا تحویل سفارش</p></div></div>
@@ -504,6 +475,7 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
 </section>
 </main>
 <footer><div class="wrap foot"><div><strong style="font-size:20px">هم‌خرید</strong><p>خرید گروهی کالاهای منتخب در ایلام و شهرهای اطراف</p></div><div><a href="#campaigns">کمپین‌ها</a>　|　<a href="#how">روش کار</a><p>برای پشتیبانی، از راه ارتباطی اعلام‌شده در کانال رسمی روبیکا استفاده کنید.</p></div></div></footer>
+<script src="https://tally.so/widgets/embed.js"></script>
 <script>
 /*
   تنظیمات مدیر سایت:
@@ -1022,6 +994,27 @@ function renderCart(){
   });
 }
 
+function openTallyForm(cartSummary){
+  if(!window.Tally || typeof window.Tally.openPopup !== "function"){
+    alert("فرم ثبت‌نام هنوز بارگذاری نشده است. چند لحظه دیگر دوباره تلاش کنید.");
+    return;
+  }
+  window.Tally.openPopup("1W7YMM", {
+    layout: "modal",
+    width: 650,
+    overlay: true,
+    hideTitle: true,
+    hiddenFields: { cart: cartSummary || "بدون کالای انتخاب‌شده" },
+    onSubmit: function(){
+      window.Tally.closePopup("1W7YMM");
+    }
+  });
+}
+
+function openOrderForm(){
+  openTallyForm("بدون کالای انتخاب‌شده");
+}
+
 function checkoutCart(){
   const entries = Object.entries(cart)
     .map(([id,qty]) => ({product:products.find(p => String(p.id) === String(id)), qty:Math.max(0,parseInt(qty,10)||0)}))
@@ -1039,16 +1032,7 @@ function checkoutCart(){
   );
   const summary = lines.join("\n") + `\nجمع تقریبی: ${formatToman(total)}`;
 
-  const form = document.getElementById("order-form");
-  const iframe = form && form.querySelector("iframe");
-  if(!iframe){
-    alert("فرم ثبت درخواست پیدا نشد.");
-    return;
-  }
-
-  const baseUrl = "https://tally.so/embed/1W7YMM";
-  iframe.src = baseUrl + "?alignLeft=0&hideTitle=1&transparentBackground=1&dynamicHeight=1&cart=" + encodeURIComponent(summary);
-  form.scrollIntoView({behavior:"smooth",block:"start"});
+  openTallyForm(summary);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
