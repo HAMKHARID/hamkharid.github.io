@@ -672,6 +672,8 @@ async function loadStats(){
 
   products.splice(0, products.length, ...newProducts);
   render();
+  // پس از بارگذاری محصولات، سبد ذخیره‌شده را با فهرست تازه تطبیق بده.
+  renderCart();
  } catch(error){
   console.error("خطا در دریافت اطلاعات هم‌خرید:", error);
   if(host && products.length === 0){
