@@ -867,22 +867,37 @@ function renderFavorites(){
 }
 
  
-// سبد خرید در مرورگر کاربر نگهداری می‌شود؛ اطلاعات حساس در آن ذخیره نمی‌شود.
-const CART_STORAGE_KEY = "hamkharid_cart_v1";
+// سبد هر حساب جداگانه نگهداری می‌شود؛ هنگام خروج فقط از صفحه پنهان می‌شود.
+const CART_STORAGE_PREFIX = "hamkharid_cart_v1_";
+let cart = {};
 
-function readCart(){
-  try{
-    const value = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "{}");
-    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
-  }catch(error){
-    return {};
-  }
+function getCartStorageKey(user){
+  const mobile = String(user && user.mobile || "").replace(/\\D/g, "");
+  return mobile ? CART_STORAGE_PREFIX + mobile : "";
 }
 
-let cart = readCart();
+function readCartForUser(user){
+  const key = getCartStorageKey(user);
+  if(!key) return {};
+  try{
+    const value = JSON.parse(localStorage.getItem(key) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  }catch(error){ return {}; }
+}
+
+function loadCartForCurrentUser(){
+  cart = currentUser ? readCartForUser(currentUser) : {};
+  renderCart();
+}
 
 function saveCart(){
-  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+  const key = getCartStorageKey(currentUser);
+  if(!key){
+    cart = {};
+    renderCart();
+    return;
+  }
+  localStorage.setItem(key, JSON.stringify(cart));
   renderCart();
 }
 
@@ -891,6 +906,11 @@ function formatToman(value){
 }
 
 function addToCart(id){
+  if(!currentUser){
+    alert("برای داشتن سبد خرید اختصاصی، ابتدا وارد حساب هم‌خرید شوید.");
+    openAuthModal();
+    return;
+  }
   const p = products.find(x => String(x.id) === String(id));
   if(!p){
     alert("این کالا در حال حاضر فعال نیست.");
@@ -945,6 +965,15 @@ function renderCart(){
   const footer = document.getElementById("cartFooter");
   const countHost = document.getElementById("cartCount");
   if(!host || !footer) return;
+
+  if(!currentUser){
+    cart = {};
+    host.className = "cart-empty";
+    host.textContent = "برای مشاهده سبد خرید اختصاصی خود، وارد حساب هم‌خرید شوید.";
+    footer.hidden = true;
+    if(countHost) countHost.textContent = "۰";
+    return;
+  }
 
   const entries = Object.entries(cart)
     .map(([id,qty]) => ({product:products.find(p => String(p.id) === String(id)), id, qty:Math.max(0,parseInt(qty,10)||0)}))
@@ -1015,7 +1044,6 @@ function renderCart(){
 }
 
 let currentUser = null;
-let pendingCheckoutSummary = null;
 let authFrameWindow = null;
 let authFrameOrigin = "";
 
@@ -1031,13 +1059,13 @@ function updateAuthUI(){
     if(name){ name.textContent = "سلام، " + displayName; name.hidden = false; }
     if(login) login.hidden = true;
     if(logout) logout.hidden = false;
-    if(checkoutButton) checkoutButton.textContent = "ثبت درخواست و اطلاع‌رسانی";
+    if(checkoutButton) checkoutButton.textContent = "ثبت درخواست خرید";
     if(cartHint) cartHint.textContent = "شما وارد حساب شده‌اید. با ثبت درخواست، خرید قطعی یا پرداختی انجام نمی‌شود؛ پس از تکمیل حدنصاب، برای اعلام قیمت نهایی و مراحل بعدی با شما تماس می‌گیریم.";
   }else{
     if(name) name.hidden = true;
     if(login){ login.textContent = "ورود / ثبت‌نام"; login.hidden = false; login.title = "ورود یا ثبت‌نام"; }
     if(logout){ logout.hidden = true; logout.disabled = false; logout.textContent = "خروج"; }
-    if(checkoutButton) checkoutButton.textContent = "ورود و ادامه ثبت درخواست";
+    if(checkoutButton) checkoutButton.textContent = "ورود برای ثبت درخواست";
     if(cartHint) cartHint.textContent = "مبالغ تقریبی و بر اساس قیمت گروهی نمایش داده می‌شوند. ثبت درخواست به معنی خرید قطعی یا پرداخت نیست؛ پس از تکمیل حدنصاب، برای اعلام قیمت نهایی و مراحل بعدی با شما تماس می‌گیریم.";
   }
   if(nav) nav.hidden = true;
@@ -1081,20 +1109,19 @@ window.addEventListener("message", function(event){
     authFrameWindow = event.source;
     currentUser = data.user;
     updateAuthUI();
+    loadCartForCurrentUser();
     closeAuthModal();
-    if(pendingCheckoutSummary){
-      const summary = pendingCheckoutSummary;
-      pendingCheckoutSummary = null;
-      openTallyForm(summary);
-    }
   }else if(data.type === "HAMKHARID_SESSION"){
     authFrameWindow = event.source;
     currentUser = data.loggedIn && data.user ? data.user : null;
     updateAuthUI();
+    loadCartForCurrentUser();
   }else if(data.type === "HAMKHARID_LOGOUT_DONE"){
     authFrameWindow = event.source;
     currentUser = null;
+    cart = {};
     updateAuthUI();
+    renderCart();
   }
 });
 
@@ -1121,7 +1148,11 @@ function openTallyForm(cartSummary){
     width: 650,
     overlay: true,
     hideTitle: true,
-    hiddenFields: { cart: cartSummary || "بدون کالای انتخاب‌شده" },
+    hiddenFields: {
+      name: currentUser && currentUser.name ? currentUser.name : "",
+      mobile: currentUser && currentUser.mobile ? currentUser.mobile : "",
+      cart: cartSummary || "بدون کالای انتخاب‌شده"
+    },
     onSubmit: function(){ window.Tally.closePopup("1W7YMM"); }
   });
 }
@@ -1143,8 +1174,8 @@ function checkoutCart(){
   const summary = lines.join("\n") + `\nجمع تقریبی: ${formatToman(total)}`;
 
   if(!currentUser){
-    pendingCheckoutSummary = summary;
     openAuthModal();
+    alert("پس از ورود، دوباره دکمه «ثبت درخواست خرید» را بزنید تا فرم سفارش باز شود.");
     return;
   }
   openTallyForm(summary);
@@ -1159,7 +1190,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateAuthUI();
 });
 
-// اجرای اولیه پس از مقداردهی سبد خرید
+// اجرای اولیه؛ سبد فقط پس از شناسایی حساب کاربر بارگذاری می‌شود.
 render();
 renderCart();
 loadStats();
