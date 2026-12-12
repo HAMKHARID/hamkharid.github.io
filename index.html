@@ -1057,9 +1057,14 @@ function openOrderForm(){
 
 window.addEventListener("message", function(event){
   const frame = document.getElementById("authFrame");
-  // فقط پیام همان iframe ثابت ورود پذیرفته می‌شود.
-  if(!frame || event.source !== frame.contentWindow) return;
+  // Apps Script ممکن است پیام را از قاب داخلی دامنه googleusercontent بفرستد؛
+  // بنابراین فقط به contentWindow قاب بیرونی اکتفا نمی‌کنیم.
+  const trustedOrigin = event.origin === "https://script.google.com" ||
+    event.origin === "https://script.googleusercontent.com" ||
+    event.origin.endsWith(".googleusercontent.com");
+  if(!frame || !trustedOrigin) return;
   const data = event.data || {};
+  if(!data || typeof data.type !== "string" || !data.type.startsWith("HAMKHARID_")) return;
   if(data.type === "HAMKHARID_READY"){
     frame.contentWindow.postMessage({type:"HAMKHARID_INIT"}, "*");
   }else if(data.type === "HAMKHARID_AUTH" && data.user){
