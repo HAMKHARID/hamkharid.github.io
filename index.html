@@ -343,6 +343,7 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
 /* ورود و حساب کاربری */
 .account-area{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .account-name{font-size:13px;font-weight:700;color:#fff}
+#authNavLink{display:none!important}
 .account-btn{border:1px solid #d5eadc;background:#fff;color:#075c3c;border-radius:11px;padding:8px 13px;font:700 13px Vazirmatn;cursor:pointer}
 .account-btn.logout{background:transparent;color:#fff;border-color:#ffffff80}
 .auth-overlay{position:fixed;inset:0;background:#071b13b8;z-index:100000;display:none;align-items:center;justify-content:center;padding:14px}
@@ -1023,17 +1024,15 @@ function updateAuthUI(){
   const nav = document.getElementById("authNavLink");
   if(currentUser){
     const displayName = currentUser.name || "کاربر هم‌خرید";
-    // نام کاربر در همان جای دکمه ورود/ثبت‌نام نمایش داده می‌شود.
-    if(name) name.hidden = true;
-    if(login){ login.textContent = "سلام، " + displayName; login.hidden = false; login.title = "حساب کاربری"; }
+    if(name){ name.textContent = "سلام، " + displayName; name.hidden = false; }
+    if(login) login.hidden = true;
     if(logout) logout.hidden = false;
-    if(nav) nav.textContent = "سلام، " + displayName;
   }else{
     if(name) name.hidden = true;
     if(login){ login.textContent = "ورود / ثبت‌نام"; login.hidden = false; login.title = "ورود یا ثبت‌نام"; }
     if(logout) logout.hidden = true;
-    if(nav) nav.textContent = "ورود / ثبت‌نام";
   }
+  if(nav) nav.hidden = true;
 }
 
 function openAuthModal(){
@@ -1058,11 +1057,12 @@ function openOrderForm(){
 
 window.addEventListener("message", function(event){
   const frame = document.getElementById("authFrame");
-  // فقط پیام همان iframe ثابت ورود پذیرفته می‌شود؛ دامنه گوگل ممکن است
-  // هنگام اجرای Apps Script به دامنه googleusercontent هدایت شود.
+  // فقط پیام همان iframe ثابت ورود پذیرفته می‌شود.
   if(!frame || event.source !== frame.contentWindow) return;
   const data = event.data || {};
-  if(data.type === "HAMKHARID_AUTH" && data.user){
+  if(data.type === "HAMKHARID_READY"){
+    frame.contentWindow.postMessage({type:"HAMKHARID_INIT"}, "*");
+  }else if(data.type === "HAMKHARID_AUTH" && data.user){
     currentUser = data.user;
     updateAuthUI();
     closeAuthModal();
@@ -1082,8 +1082,6 @@ window.addEventListener("message", function(event){
 
 function logoutAccount(){
   const frame = document.getElementById("authFrame");
-  currentUser = null;
-  updateAuthUI();
   if(frame && frame.contentWindow){
     frame.contentWindow.postMessage({type:"HAMKHARID_LOGOUT"}, "*");
   }
