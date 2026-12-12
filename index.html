@@ -1022,13 +1022,15 @@ function updateAuthUI(){
   const logout = document.getElementById("accountLogoutButton");
   const nav = document.getElementById("authNavLink");
   if(currentUser){
-    if(name){ name.textContent = "سلام، " + (currentUser.name || "کاربر هم‌خرید"); name.hidden = false; }
-    if(login) login.hidden = true;
+    const displayName = currentUser.name || "کاربر هم‌خرید";
+    // نام کاربر در همان جای دکمه ورود/ثبت‌نام نمایش داده می‌شود.
+    if(name) name.hidden = true;
+    if(login){ login.textContent = "سلام، " + displayName; login.hidden = false; login.title = "حساب کاربری"; }
     if(logout) logout.hidden = false;
-    if(nav) nav.textContent = "حساب کاربری";
+    if(nav) nav.textContent = "سلام، " + displayName;
   }else{
     if(name) name.hidden = true;
-    if(login) login.hidden = false;
+    if(login){ login.textContent = "ورود / ثبت‌نام"; login.hidden = false; login.title = "ورود یا ثبت‌نام"; }
     if(logout) logout.hidden = true;
     if(nav) nav.textContent = "ورود / ثبت‌نام";
   }
@@ -1054,21 +1056,11 @@ function openOrderForm(){
   openAuthModal();
 }
 
-function isTrustedAuthOrigin(origin){
-  try{
-    const url = new URL(origin);
-    return url.protocol === "https:" && (
-      url.hostname === "script.google.com" ||
-      url.hostname === "script.googleusercontent.com" ||
-      url.hostname.endsWith("-script.googleusercontent.com") ||
-      url.hostname.endsWith(".script.googleusercontent.com")
-    );
-  }catch(error){ return false; }
-}
-
 window.addEventListener("message", function(event){
   const frame = document.getElementById("authFrame");
-  if(!frame || event.source !== frame.contentWindow || !isTrustedAuthOrigin(event.origin)) return;
+  // فقط پیام همان iframe ثابت ورود پذیرفته می‌شود؛ دامنه گوگل ممکن است
+  // هنگام اجرای Apps Script به دامنه googleusercontent هدایت شود.
+  if(!frame || event.source !== frame.contentWindow) return;
   const data = event.data || {};
   if(data.type === "HAMKHARID_AUTH" && data.user){
     currentUser = data.user;
