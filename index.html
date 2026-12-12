@@ -457,10 +457,10 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
     <span id="cartTotal">۰ تومان</span>
    </div>
    <div class="cart-actions">
-    <button class="btn" type="button" id="checkoutCartButton">ادامه و ثبت‌نام</button>
+    <button class="btn" type="button" id="checkoutCartButton">ورود و ادامه ثبت درخواست</button>
     <button class="btn light" type="button" id="clearCartButton">خالی کردن سبد</button>
    </div>
-   <div class="cart-hint">مبالغ تقریبی و بر اساس قیمت گروهی نمایش داده می‌شوند. قیمت و شرایط نهایی پیش از خرید اعلام خواهد شد.</div>
+   <div class="cart-hint" id="cartStatusHint">مبالغ تقریبی و بر اساس قیمت گروهی نمایش داده می‌شوند. ثبت درخواست به معنی خرید قطعی یا پرداخت نیست؛ پس از تکمیل حدنصاب، برای اعلام قیمت نهایی و مراحل بعدی با شما تماس می‌گیریم.</div>
   </div>
  </div>
 </section>
@@ -1016,21 +1016,29 @@ function renderCart(){
 
 let currentUser = null;
 let pendingCheckoutSummary = null;
+let authFrameWindow = null;
+let authFrameOrigin = "";
 
 function updateAuthUI(){
   const name = document.getElementById("accountName");
   const login = document.getElementById("accountLoginButton");
   const logout = document.getElementById("accountLogoutButton");
   const nav = document.getElementById("authNavLink");
+  const checkoutButton = document.getElementById("checkoutCartButton");
+  const cartHint = document.getElementById("cartStatusHint");
   if(currentUser){
     const displayName = currentUser.name || "کاربر هم‌خرید";
     if(name){ name.textContent = "سلام، " + displayName; name.hidden = false; }
     if(login) login.hidden = true;
     if(logout) logout.hidden = false;
+    if(checkoutButton) checkoutButton.textContent = "ثبت درخواست و اطلاع‌رسانی";
+    if(cartHint) cartHint.textContent = "شما وارد حساب شده‌اید. با ثبت درخواست، خرید قطعی یا پرداختی انجام نمی‌شود؛ پس از تکمیل حدنصاب، برای اعلام قیمت نهایی و مراحل بعدی با شما تماس می‌گیریم.";
   }else{
     if(name) name.hidden = true;
     if(login){ login.textContent = "ورود / ثبت‌نام"; login.hidden = false; login.title = "ورود یا ثبت‌نام"; }
-    if(logout) logout.hidden = true;
+    if(logout){ logout.hidden = true; logout.disabled = false; logout.textContent = "خروج"; }
+    if(checkoutButton) checkoutButton.textContent = "ورود و ادامه ثبت درخواست";
+    if(cartHint) cartHint.textContent = "مبالغ تقریبی و بر اساس قیمت گروهی نمایش داده می‌شوند. ثبت درخواست به معنی خرید قطعی یا پرداخت نیست؛ پس از تکمیل حدنصاب، برای اعلام قیمت نهایی و مراحل بعدی با شما تماس می‌گیریم.";
   }
   if(nav) nav.hidden = true;
 }
@@ -1065,9 +1073,12 @@ window.addEventListener("message", function(event){
   if(!frame || !trustedOrigin) return;
   const data = event.data || {};
   if(!data || typeof data.type !== "string" || !data.type.startsWith("HAMKHARID_")) return;
+  authFrameWindow = event.source;
+  authFrameOrigin = event.origin;
   if(data.type === "HAMKHARID_READY"){
-    frame.contentWindow.postMessage({type:"HAMKHARID_INIT"}, "*");
+    authFrameWindow.postMessage({type:"HAMKHARID_INIT"}, authFrameOrigin);
   }else if(data.type === "HAMKHARID_AUTH" && data.user){
+    authFrameWindow = event.source;
     currentUser = data.user;
     updateAuthUI();
     closeAuthModal();
@@ -1077,19 +1088,27 @@ window.addEventListener("message", function(event){
       openTallyForm(summary);
     }
   }else if(data.type === "HAMKHARID_SESSION"){
+    authFrameWindow = event.source;
     currentUser = data.loggedIn && data.user ? data.user : null;
     updateAuthUI();
   }else if(data.type === "HAMKHARID_LOGOUT_DONE"){
+    authFrameWindow = event.source;
     currentUser = null;
     updateAuthUI();
   }
 });
 
 function logoutAccount(){
-  const frame = document.getElementById("authFrame");
-  if(frame && frame.contentWindow){
-    frame.contentWindow.postMessage({type:"HAMKHARID_LOGOUT"}, "*");
+  if(!authFrameWindow){
+    alert("ارتباط با بخش حساب کاربری برقرار نیست. صفحه را یک بار تازه‌سازی کنید و دوباره تلاش کنید.");
+    return;
   }
+  const button = document.getElementById("accountLogoutButton");
+  if(button){ button.disabled = true; button.textContent = "در حال خروج…"; }
+  authFrameWindow.postMessage({type:"HAMKHARID_LOGOUT"}, authFrameOrigin || "*");
+  window.setTimeout(() => {
+    if(button && button.disabled){ button.disabled = false; button.textContent = "خروج"; }
+  }, 8000);
 }
 
 function openTallyForm(cartSummary){
