@@ -1292,12 +1292,7 @@ setInterval(updateCountdowns,1000);
     return;
   }
 
-  if(
-    !frame ||
-    !authFrameWindow ||
-    !authFrameOrigin ||
-    authFrameWindow !== frame.contentWindow
-  ){
+  if(!frame || !authFrameWindow || !authFrameOrigin){
     openAuthModal();
     return;
   }
