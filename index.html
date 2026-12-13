@@ -1054,12 +1054,14 @@ let authFrameOrigin = "";
 
 function updateAuthUI(){
   const name = document.getElementById("accountName");
+ const trackingButton = document.getElementById("trackingButton");
   const login = document.getElementById("accountLoginButton");
   const logout = document.getElementById("accountLogoutButton");
   const nav = document.getElementById("authNavLink");
   const checkoutButton = document.getElementById("checkoutCartButton");
   const cartHint = document.getElementById("cartStatusHint");
   if(currentUser){
+   if(trackingButton) trackingButton.hidden = false;
     const displayName = currentUser.name || "کاربر هم‌خرید";
     if(name){ name.textContent = "سلام، " + displayName; name.hidden = false; }
     if(login) login.hidden = true;
@@ -1067,6 +1069,7 @@ function updateAuthUI(){
     if(checkoutButton) checkoutButton.textContent = "ثبت درخواست خرید";
     if(cartHint) cartHint.textContent = "شما وارد حساب شده‌اید. با ثبت درخواست، خرید قطعی یا پرداختی انجام نمی‌شود؛ پس از تکمیل حدنصاب، برای اعلام قیمت نهایی و مراحل بعدی با شما تماس می‌گیریم.";
   }else{
+   if(trackingButton) trackingButton.hidden = true;
     if(name) name.hidden = true;
     if(login){ login.textContent = "ورود / ثبت‌نام"; login.hidden = false; login.title = "ورود یا ثبت‌نام"; }
     if(logout){ logout.hidden = true; logout.disabled = false; logout.textContent = "خروج"; }
