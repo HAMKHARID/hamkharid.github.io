@@ -493,6 +493,38 @@ onclick="openTrackingPage()" hidden>پیگیری سفارش‌ها</button>
  </div>
 </section>
 </main>
+
+<section id="trackingSection" hidden
+  style="max-width:1000px;margin:30px auto;padding:20px;background:#fff;border-radius:16px;box-shadow:0 3px 15px rgba(0,0,0,.07);">
+
+  <h2 style="color:#145c45;">پیگیری سفارش‌های من</h2>
+
+  <div id="trackingMessage"
+    style="margin:15px 0;color:#555;">
+    در حال دریافت سفارش‌ها...
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+    <button type="button" class="account-btn"
+      onclick="showTrackingList('active')">
+      سفارش‌های فعال
+    </button>
+
+    <button type="button" class="account-btn"
+      onclick="showTrackingList('previous')">
+      سفارش‌های قبلی
+    </button>
+  </div>
+
+  <div id="trackingOrdersList"></div>
+
+  <button type="button" class="account-btn"
+    onclick="document.getElementById('trackingSection').hidden=true;">
+    بستن رهگیری
+  </button>
+
+</section>
+ 
 <footer><div class="wrap foot"><div><strong style="font-size:20px">هم‌خرید</strong><p>خرید گروهی کالاهای منتخب در ایلام و شهرهای اطراف</p></div><div><a href="#campaigns">کمپین‌ها</a>　|　<a href="#how">روش کار</a><p>برای پشتیبانی، از راه ارتباطی اعلام‌شده در کانال رسمی روبیکا استفاده کنید.</p></div></div></footer>
 <div class="auth-overlay" id="authOverlay" aria-hidden="true">
  <div class="auth-dialog" role="dialog" aria-modal="true" aria-label="ورود و ثبت‌نام هم‌خرید">
@@ -1101,35 +1133,58 @@ function openOrderForm(){
 
 window.addEventListener("message", function(event){
   const frame = document.getElementById("authFrame");
-  // Apps Script ممکن است پیام را از قاب داخلی دامنه googleusercontent بفرستد؛
-  // بنابراین فقط به contentWindow قاب بیرونی اکتفا نمی‌کنیم.
-  const trustedOrigin = event.origin === "https://script.google.com" ||
+
+  const trustedOrigin =
+    event.origin === "https://script.google.com" ||
     event.origin === "https://script.googleusercontent.com" ||
     event.origin.endsWith(".googleusercontent.com");
+
   if(!frame || !trustedOrigin) return;
+
+  // فقط پیام‌های همان قاب ورود پذیرفته شوند
+  if(event.source !== frame.contentWindow) return;
+
   const data = event.data || {};
-  if(!data || typeof data.type !== "string" || !data.type.startsWith("HAMKHARID_")) return;
+
+  if(!data || typeof data.type !== "string" ||
+     !data.type.startsWith("HAMKHARID_")) return;
+
   authFrameWindow = event.source;
   authFrameOrigin = event.origin;
+
   if(data.type === "HAMKHARID_READY"){
-    authFrameWindow.postMessage({type:"HAMKHARID_INIT"}, authFrameOrigin);
+
+    authFrameWindow.postMessage(
+      {type:"HAMKHARID_INIT"},
+      authFrameOrigin
+    );
+
   }else if(data.type === "HAMKHARID_AUTH" && data.user){
-    authFrameWindow = event.source;
+
     currentUser = data.user;
     updateAuthUI();
     loadCartForCurrentUser();
     closeAuthModal();
+
   }else if(data.type === "HAMKHARID_SESSION"){
-    authFrameWindow = event.source;
+
     currentUser = data.loggedIn && data.user ? data.user : null;
     updateAuthUI();
     loadCartForCurrentUser();
+
   }else if(data.type === "HAMKHARID_LOGOUT_DONE"){
-    authFrameWindow = event.source;
+
     currentUser = null;
     cart = {};
     updateAuthUI();
     renderCart();
+
+  }else if(data.type === "HAMKHARID_ORDERS_RESULT"){
+
+    if(typeof handleTrackingResult === "function"){
+      handleTrackingResult(data);
+    }
+
   }
 });
 
@@ -1227,5 +1282,31 @@ renderCart();
 loadStats();
 setInterval(loadStats,60000);
 setInterval(updateCountdowns,1000);
+
+ function openTrackingPage(){
+
+  const frame = document.getElementById("authFrame");
+
+  if(!currentUser){
+    openAuthModal();
+    return;
+  }
+
+  if(
+    !frame ||
+    !authFrameWindow ||
+    !authFrameOrigin ||
+    authFrameWindow !== frame.contentWindow
+  ){
+    openAuthModal();
+    return;
+  }
+
+  authFrameWindow.postMessage(
+    {type:"HAMKHARID_GET_ORDERS"},
+    authFrameOrigin
+  );
+}
+ 
 </script>
 </body></html>
