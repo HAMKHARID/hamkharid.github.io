@@ -1161,12 +1161,21 @@ window.addEventListener("message", function(event){
 
   }else if(data.type === "HAMKHARID_AUTH" && data.user){
 
-    currentUser = data.user;
-    updateAuthUI();
-    loadCartForCurrentUser();
-    closeAuthModal();
+  trackingOrdersData = null;
 
-  }else if(data.type === "HAMKHARID_SESSION"){
+  const trackingSection = document.getElementById("trackingSection");
+  const trackingList = document.getElementById("trackingOrdersList");
+  const trackingMessage = document.getElementById("trackingMessage");
+
+  if(trackingSection) trackingSection.hidden = true;
+  if(trackingList) trackingList.innerHTML = "";
+  if(trackingMessage) trackingMessage.textContent = "";
+
+  currentUser = data.user;
+  updateAuthUI();
+  loadCartForCurrentUser();
+  closeAuthModal();
+}else if(data.type === "HAMKHARID_SESSION"){
 
     currentUser = data.loggedIn && data.user ? data.user : null;
     updateAuthUI();
