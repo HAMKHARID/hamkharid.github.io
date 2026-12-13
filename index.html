@@ -376,7 +376,12 @@ footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:cen
  </div>
 </span>
 </nav>
-  <div class="account-area"><span class="account-name" id="accountName" hidden></span><button class="account-btn" type="button" id="accountLoginButton" onclick="openOrderForm()">ورود / ثبت‌نام</button><button class="account-btn logout" type="button" id="accountLogoutButton" onclick="logoutAccount()" hidden>خروج</button><a class="btn" href="#cart" id="cartHeaderButton">🛒 سبد خرید (<span id="cartCount">۰</span>)</a></div>
+  <div class="account-area"><span class="account-name" id="accountName" hidden></span>
+<button class="account-btn" type="button" id="trackingButton"
+onclick="openTrackingPage()" hidden>پیگیری سفارش‌ها</button>
+   <button class="account-btn" type="button" id="accountLoginButton" onclick="openOrderForm()">ورود / ثبت‌نام</button>
+   <button class="account-btn logout" type="button" id="accountLogoutButton" onclick="logoutAccount()" hidden>خروج</button>
+   <a class="btn" href="#cart" id="cartHeaderButton">🛒 سبد خرید (<span id="cartCount">۰</span>)</a></div>
 </div></header>
 
 <main>
