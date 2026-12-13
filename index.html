@@ -1173,13 +1173,22 @@ window.addEventListener("message", function(event){
     loadCartForCurrentUser();
 
   }else if(data.type === "HAMKHARID_LOGOUT_DONE"){
+  currentUser = null;
+  cart = {};
 
-    currentUser = null;
-    cart = {};
-    updateAuthUI();
-    renderCart();
+  trackingOrdersData = null;
 
-  }else if(data.type === "HAMKHARID_ORDERS_RESULT"){
+  const trackingSection = document.getElementById("trackingSection");
+  const trackingList = document.getElementById("trackingOrdersList");
+  const trackingMessage = document.getElementById("trackingMessage");
+
+  if(trackingSection) trackingSection.hidden = true;
+  if(trackingList) trackingList.innerHTML = "";
+  if(trackingMessage) trackingMessage.textContent = "";
+
+  updateAuthUI();
+  renderCart();
+}else if(data.type === "HAMKHARID_ORDERS_RESULT"){
 
     if(typeof handleTrackingResult === "function"){
       handleTrackingResult(data);
