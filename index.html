@@ -1138,11 +1138,13 @@ function logoutAccount(){
   }, 8000);
 }
 
-function openTallyForm(cartSummary){
+
+function openTallyForm(cartSummary, cartData){
   if(!window.Tally || typeof window.Tally.openPopup !== "function"){
     alert("فرم ثبت درخواست هنوز بارگذاری نشده است. چند لحظه دیگر دوباره تلاش کنید.");
     return;
   }
+
   window.Tally.openPopup("1W7YMM", {
     layout: "modal",
     width: 650,
@@ -1151,14 +1153,20 @@ function openTallyForm(cartSummary){
     hiddenFields: {
       customer_name: currentUser && currentUser.name ? currentUser.name : "",
       mobile: currentUser && currentUser.mobile ? currentUser.mobile : "",
-      cart: cartSummary || "بدون کالای انتخاب‌شده"
-    },
+      cart: cartSummary || "بدون کالای انتخاب‌شده",
+      cart_json: JSON.stringify(cartData || [])
+    }
   });
 }
 
+
+
 function checkoutCart(){
   const entries = Object.entries(cart)
-    .map(([id,qty]) => ({product:products.find(p => String(p.id) === String(id)), qty:Math.max(0,parseInt(qty,10)||0)}))
+    .map(([id,qty]) => ({
+      product: products.find(p => String(p.id) === String(id)),
+      qty: Math.max(0,parseInt(qty,10)||0)
+    }))
     .filter(item => item.product && item.qty > 0);
 
   if(!entries.length){
@@ -1166,19 +1174,35 @@ function checkoutCart(){
     return;
   }
 
-  const total = entries.reduce((sum,item) => sum + (Number(item.product.groupPrice)||0)*item.qty,0);
+  const total = entries.reduce(
+    (sum,item) => sum + (Number(item.product.groupPrice)||0)*item.qty,
+    0
+  );
+
   const lines = entries.map(item =>
     `${item.product.name}: ${item.qty} ${item.product.unit} × ${formatToman(Number(item.product.groupPrice)||0)} برای هر ${item.product.unit} = ${formatToman((Number(item.product.groupPrice)||0)*item.qty)}`
   );
-  const summary = lines.join("\n") + `\nجمع تقریبی: ${formatToman(total)}`;
+
+  const summary = lines.join("\n") +
+    `\nجمع تقریبی: ${formatToman(total)}`;
 
   if(!currentUser){
     openAuthModal();
     alert("پس از ورود، دوباره دکمه «ثبت درخواست خرید» را بزنید تا فرم سفارش باز شود.");
     return;
   }
-  openTallyForm(summary);
+
+  const cartData = entries.map(item => ({
+    id: String(item.product.id),
+    name: item.product.name,
+    qty: item.qty,
+    unit: item.product.unit,
+    price: Number(item.product.groupPrice)||0
+  }));
+
+  openTallyForm(summary, cartData);
 }
+
 
 document.addEventListener("DOMContentLoaded", () => {
   const checkoutButton = document.getElementById("checkoutCartButton");
