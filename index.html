@@ -1307,6 +1307,101 @@ setInterval(updateCountdowns,1000);
     authFrameOrigin
   );
 }
+
+ let trackingOrdersData = null;
+let trackingCurrentList = "active";
+
+function handleTrackingResult(data){
+
+  const section = document.getElementById("trackingSection");
+  const message = document.getElementById("trackingMessage");
+
+  if(section) section.hidden = false;
+
+  if(!data.success){
+    if(message) message.textContent =
+      data.message || "دریافت سفارش‌ها با خطا روبه‌رو شد.";
+    return;
+  }
+
+  trackingOrdersData = data.data || {
+    active: [],
+    previous: []
+  };
+
+  if(message){
+    message.textContent = "سفارش‌های شما با موفقیت دریافت شد.";
+  }
+
+  showTrackingList("active");
+
+  if(section) section.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+function trackingEscapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g, function(char){
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char];
+  });
+}
+
+function showTrackingList(type){
+
+  trackingCurrentList = type;
+
+  const container = document.getElementById("trackingOrdersList");
+
+  if(!container) return;
+
+  if(!trackingOrdersData){
+    container.textContent = "هنوز اطلاعات سفارش‌ها دریافت نشده است.";
+    return;
+  }
+
+  const orders = type === "previous"
+    ? trackingOrdersData.previous || []
+    : trackingOrdersData.active || [];
+
+  if(orders.length === 0){
+    container.innerHTML = type === "previous"
+      ? "<p>هنوز سفارش تحویل‌شده‌ای ندارید.</p>"
+      : "<p>در حال حاضر سفارش فعالی ندارید.</p>";
+    return;
+  }
+
+  container.innerHTML = orders.map(function(item){
+
+    return `
+      <div style="border:1px solid #e5e5e5;border-radius:12px;padding:15px;margin:12px 0;background:#fafafa;">
+
+        <h3 style="color:#145c45;margin:0 0 12px;">
+          ${trackingEscapeHtml(item.productName)}
+        </h3>
+
+        <p>کد سفارش: ${trackingEscapeHtml(item.orderCode)}</p>
+        <p>کد قلم سفارش: ${trackingEscapeHtml(item.itemCode)}</p>
+        <p>تعداد: ${trackingEscapeHtml(item.quantity)} ${trackingEscapeHtml(item.unit)}</p>
+        <p>وضعیت سفارش: <strong>${trackingEscapeHtml(item.status)}</strong></p>
+        <p>وضعیت پرداخت: ${trackingEscapeHtml(item.paymentStatus)}</p>
+        <p>تاریخ ثبت: ${trackingEscapeHtml(item.createdAt)}</p>
+
+        ${item.paidAt ? `<p>تاریخ پرداخت: ${trackingEscapeHtml(item.paidAt)}</p>` : ""}
+        ${item.shippedAt ? `<p>تاریخ ارسال: ${trackingEscapeHtml(item.shippedAt)}</p>` : ""}
+        ${item.deliveryDate ? `<p>تاریخ تحویل: ${trackingEscapeHtml(item.deliveryDate)}</p>` : ""}
+        ${item.shippingTrackingCode ? `<p>کد رهگیری ارسال: ${trackingEscapeHtml(item.shippingTrackingCode)}</p>` : ""}
+
+      </div>
+    `;
+  }).join("");
+}
  
 </script>
 </body></html>
