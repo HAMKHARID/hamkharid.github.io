@@ -1038,16 +1038,51 @@ function loadCartForCurrentUser(){
   renderCart();
 }
 
+ 
+function requestCartFromServer(){
+
+  if(!currentUser || !authFrameWindow || !authFrameOrigin){
+    return;
+  }
+
+  authFrameWindow.postMessage(
+    {type:"HAMKHARID_GET_CART"},
+    authFrameOrigin
+  );
+}
+
+ function sendCartToServer(){
+
+  if(!currentUser || !authFrameWindow || !authFrameOrigin){
+    return;
+  }
+
+  authFrameWindow.postMessage(
+    {
+      type:"HAMKHARID_SAVE_CART",
+      cart:cart
+    },
+    authFrameOrigin
+  );
+}
+
+
 function saveCart(){
   const key = getCartStorageKey(currentUser);
+
   if(!key){
     cart = {};
     renderCart();
     return;
   }
+
   localStorage.setItem(key, JSON.stringify(cart));
+
+  sendCartToServer();
+
   renderCart();
 }
+
 
 function formatToman(value){
   return Math.max(0, Number(value) || 0).toLocaleString("fa-IR") + " تومان";
@@ -1336,13 +1371,18 @@ window.addEventListener("message", function(event){
 
   currentUser = data.user;
   updateAuthUI();
-  loadCartForCurrentUser();
+  requestCartFromServer();
   closeAuthModal();
 }else if(data.type === "HAMKHARID_SESSION"){
 
     currentUser = data.loggedIn && data.user ? data.user : null;
     updateAuthUI();
-    loadCartForCurrentUser();
+    if(currentUser){
+  requestCartFromServer();
+}else{
+  cart = {};
+  renderCart();
+}
 
   }else if(data.type === "HAMKHARID_LOGOUT_DONE"){
   currentUser = null;
@@ -1370,6 +1410,35 @@ closeTrackingModal();
     }
 
   }
+
+else if(data.type === "HAMKHARID_CART_RESULT"){
+
+  if(data.success && data.cart){
+
+    cart = data.cart;
+
+    renderCart();
+
+    const key = getCartStorageKey(currentUser);
+
+if(key){
+  localStorage.setItem(key, JSON.stringify(cart));
+}
+
+  }else{
+    console.error("خطا در دریافت سبد خرید:", data.message);
+  }
+
+}
+
+else if(data.type === "HAMKHARID_CART_SAVED"){
+
+  if(!data.success){
+    console.error("خطا در ذخیره سبد خرید:", data.message);
+  }
+
+} 
+ 
 });
 
 function logoutAccount(){
