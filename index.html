@@ -1410,7 +1410,10 @@ function checkoutCart(){
   }));
 
   closeCartModal();
-openTallyForm(summary, cartData);
+
+setTimeout(function(){
+  openTallyForm(summary, cartData);
+}, 300);
 }
 
 
