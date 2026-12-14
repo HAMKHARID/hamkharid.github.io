@@ -596,36 +596,45 @@ onclick="openTrackingPage()" hidden>پیگیری سفارش‌ها</button>
 </section>
 </main>
 
-<section id="trackingSection" hidden
-  style="max-width:1000px;margin:30px auto;padding:20px;background:#fff;border-radius:16px;box-shadow:0 3px 15px rgba(0,0,0,.07);">
+<div id="trackingSection" class="cart-overlay" hidden>
 
-  <h2 style="color:#145c45;">پیگیری سفارش‌های من</h2>
+  <section class="cart-modal" role="dialog"
+    aria-modal="true" aria-labelledby="trackingTitle">
 
-  <div id="trackingMessage"
-    style="margin:15px 0;color:#555;">
-    در حال دریافت سفارش‌ها...
-  </div>
+    <div class="cart-modal-head">
+      <div>
+        <h2 id="trackingTitle" style="color:#145c45;">
+          پیگیری سفارش‌های من
+        </h2>
+        <p class="sub">مشاهده وضعیت سفارش‌ها و کدهای رهگیری</p>
+      </div>
 
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
-    <button type="button" class="account-btn"
-      onclick="showTrackingList('active')">
-      سفارش‌های فعال
-    </button>
+      <button type="button" class="cart-close"
+        onclick="closeTrackingModal()" aria-label="بستن">
+        ×
+      </button>
+    </div>
 
-    <button type="button" class="account-btn"
-      onclick="showTrackingList('previous')">
-      سفارش‌های قبلی
-    </button>
-  </div>
+    <div id="trackingMessage" style="margin:15px 0;color:#555;">
+      در حال دریافت سفارش‌ها...
+    </div>
 
-  <div id="trackingOrdersList"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+      <button type="button" class="account-btn"
+        onclick="showTrackingList('active')">
+        سفارش‌های فعال
+      </button>
 
-  <button type="button" class="account-btn"
-    onclick="document.getElementById('trackingSection').hidden=true;">
-    بستن رهگیری
-  </button>
+      <button type="button" class="account-btn"
+        onclick="showTrackingList('previous')">
+        سفارش‌های قبلی
+      </button>
+    </div>
 
-</section>
+    <div id="trackingOrdersList"></div>
+
+  </section>
+</div>
  
 <footer><div class="wrap foot"><div><strong style="font-size:20px">هم‌خرید</strong><p>خرید گروهی کالاهای منتخب در ایلام و شهرهای اطراف</p></div><div><a href="#campaigns">کمپین‌ها</a>　|　<a href="#how">روش کار</a><p>برای پشتیبانی، از راه ارتباطی اعلام‌شده در کانال رسمی روبیکا استفاده کنید.</p></div></div></footer>
 <div class="auth-overlay" id="authOverlay" aria-hidden="true">
@@ -1452,9 +1461,12 @@ loadStats();
 setInterval(loadStats,60000);
 setInterval(updateCountdowns,1000);
 
- function openTrackingPage(){
+function openTrackingPage(){
 
   const frame = document.getElementById("authFrame");
+  const section = document.getElementById("trackingSection");
+  const message = document.getElementById("trackingMessage");
+  const list = document.getElementById("trackingOrdersList");
 
   if(!currentUser){
     openAuthModal();
@@ -1466,11 +1478,56 @@ setInterval(updateCountdowns,1000);
     return;
   }
 
+  if(!section) return;
+
+  section.hidden = false;
+  document.body.classList.add("cart-modal-open");
+
+  if(message){
+    message.textContent = "در حال دریافت سفارش‌های شما...";
+  }
+
+  if(list){
+    list.innerHTML = "";
+  }
+
+  trackingOrdersData = null;
+
   authFrameWindow.postMessage(
     {type:"HAMKHARID_GET_ORDERS"},
     authFrameOrigin
   );
 }
+
+ function closeTrackingModal(){
+
+  const section = document.getElementById("trackingSection");
+
+  if(!section) return;
+
+  section.hidden = true;
+  document.body.classList.remove("cart-modal-open");
+}
+
+ document.addEventListener("DOMContentLoaded", function(){
+
+  const section = document.getElementById("trackingSection");
+
+  if(!section) return;
+
+  section.addEventListener("click", function(event){
+    if(event.target === section){
+      closeTrackingModal();
+    }
+  });
+
+  document.addEventListener("keydown", function(event){
+    if(event.key === "Escape" && !section.hidden){
+      closeTrackingModal();
+    }
+  });
+
+});
 
  let trackingOrdersData = null;
 let trackingCurrentList = "active";
