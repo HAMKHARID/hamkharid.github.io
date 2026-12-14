@@ -1140,14 +1140,16 @@ function formatToman(value){
 function formatPersianDate(value){
   if(!value) return "—";
 
-  const date = new Date(value);
+  const date = new Date(value.replace(" ", "T"));
 
   if(Number.isNaN(date.getTime())) return "—";
 
   return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
     year: "numeric",
     month: "long",
-    day: "numeric"
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
   }).format(date);
 }
  
