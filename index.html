@@ -905,6 +905,12 @@ function render(){
 
 const reached = Number(p.target) > 0 &&
                 Number(p.ordered) >= Number(p.target);
+
+  console.log("بررسی حدنصاب:", p.name, {
+  ordered: p.ordered,
+  target: p.target,
+  reached: reached
+});
   
   const originalPrice = Number(p.originalPrice || 0);
   const groupPrice = Number(p.groupPrice || 0);
