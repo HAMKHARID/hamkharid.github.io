@@ -1134,22 +1134,38 @@ function formatToman(value){
   return Math.max(0, Number(value) || 0).toLocaleString("fa-IR") + " تومان";
 }
 
+
 function addToCart(id){
   if(!currentUser){
     alert("برای داشتن سبد خرید اختصاصی، ابتدا وارد حساب هم‌خرید شوید.");
     openAuthModal();
     return;
   }
+
   const p = products.find(x => String(x.id) === String(id));
+
   if(!p){
     alert("این کالا در حال حاضر فعال نیست.");
     return;
   }
+
+  if(Number(p.target) > 0 && Number(p.ordered) >= Number(p.target)){
+    alert("حدنصاب این کمپین تکمیل شده است و امکان ثبت درخواست جدید وجود ندارد.");
+    return;
+  }
+
   cart[id] = Math.max(0, parseInt(cart[id],10) || 0) + 1;
+
   saveCart();
+
   const button = document.getElementById("cartHeaderButton");
-  if(button) button.scrollIntoView({behavior:"smooth",block:"nearest"});
+
+  if(button) button.scrollIntoView({
+    behavior:"smooth",
+    block:"nearest"
+  });
 }
+
 
 function changeCartQuantity(id, amount){
   if(!Object.prototype.hasOwnProperty.call(cart,id)) return;
