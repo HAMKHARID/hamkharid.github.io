@@ -1119,9 +1119,11 @@ function openCartModal(){
     return;
   }
 
-  overlay.hidden = false;
-  document.body.classList.add("cart-modal-open");
-  renderCart();
+  closeTrackingModal();
+
+overlay.hidden = false;
+document.body.classList.add("cart-modal-open");
+renderCart();
 }
 
 function closeCartModal(){
@@ -1321,6 +1323,8 @@ window.addEventListener("message", function(event){
   }else if(data.type === "HAMKHARID_AUTH" && data.user){
 
   trackingOrdersData = null;
+   closeCartModal();
+   closeTrackingModal();
 
   const trackingSection = document.getElementById("trackingSection");
   const trackingList = document.getElementById("trackingOrdersList");
@@ -1344,6 +1348,9 @@ window.addEventListener("message", function(event){
   currentUser = null;
   cart = {};
 
+  closeCartModal();
+closeTrackingModal();
+   
   trackingOrdersData = null;
 
   const trackingSection = document.getElementById("trackingSection");
@@ -1479,7 +1486,7 @@ function openTrackingPage(){
   }
 
   if(!section) return;
-
+  closeCartModal();
   section.hidden = false;
   document.body.classList.add("cart-modal-open");
 
