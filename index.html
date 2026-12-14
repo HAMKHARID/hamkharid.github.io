@@ -1124,6 +1124,28 @@ function closeCartModal(){
   overlay.hidden = true;
   document.body.classList.remove("cart-modal-open");
 }
+
+ document.addEventListener("DOMContentLoaded", function(){
+
+  const overlay = document.getElementById("cartOverlay");
+
+  if(!overlay) return;
+
+  // بستن با کلیک روی فضای تاریک اطراف پنجره
+  overlay.addEventListener("click", function(event){
+    if(event.target === overlay){
+      closeCartModal();
+    }
+  });
+
+  // بستن با کلید Escape
+  document.addEventListener("keydown", function(event){
+    if(event.key === "Escape" && !overlay.hidden){
+      closeCartModal();
+    }
+  });
+
+});
  
 function renderCart(){
   const host = document.getElementById("cartItems");
