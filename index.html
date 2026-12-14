@@ -954,12 +954,14 @@ const reached = Number(p.target) > 0 &&
       </div>
      </div>
 
-     <div class="countdown-box">
-  <span>زمان باقی‌مانده تا پایان کمپین</span>
-  <strong class="countdown" data-end="${p.endDate}">
-    در حال محاسبه...
-  </strong>
-</div>
+     ${!reached ? `
+  <div class="countdown-box">
+    <span>زمان باقی‌مانده تا پایان کمپین</span>
+    <strong class="countdown" data-end="${p.endDate}">
+      در حال محاسبه...
+    </strong>
+  </div>
+` : ''}
 
      <div class="progress-row">
       <span>پیشرفت حدنصاب</span>
@@ -1149,12 +1151,22 @@ function addToCart(id){
     return;
   }
 
-  if(Number(p.target) > 0 && Number(p.ordered) >= Number(p.target)){
-    alert("حدنصاب این کمپین تکمیل شده است و امکان ثبت درخواست جدید وجود ندارد.");
+  const target = Number(p.target) || 0;
+  const ordered = Number(p.ordered) || 0;
+  const currentQty = Math.max(0, parseInt(cart[id],10) || 0);
+
+  const remaining = Math.max(0, target - ordered);
+
+  if(target > 0 && currentQty >= remaining){
+    alert(
+      remaining === 0
+        ? "حدنصاب این کمپین تکمیل شده است."
+        : `حداکثر مقدار قابل درخواست برای این کالا ${remaining} ${p.unit || "واحد"} است.`
+    );
     return;
   }
 
-  cart[id] = Math.max(0, parseInt(cart[id],10) || 0) + 1;
+  cart[id] = currentQty + 1;
 
   saveCart();
 
@@ -1169,20 +1181,60 @@ function addToCart(id){
 
 function changeCartQuantity(id, amount){
   if(!Object.prototype.hasOwnProperty.call(cart,id)) return;
-  const next = (parseInt(cart[id],10) || 0) + amount;
-  if(next <= 0) delete cart[id];
-  else cart[id] = next;
+
+  const p = products.find(x => String(x.id) === String(id));
+  if(!p) return;
+
+  const currentQty = Math.max(0, parseInt(cart[id],10) || 0);
+  const next = currentQty + amount;
+
+  if(next <= 0){
+    delete cart[id];
+  } else {
+    const target = Number(p.target) || 0;
+    const ordered = Number(p.ordered) || 0;
+    const remaining = Math.max(0, target - ordered);
+
+    if(target > 0 && next > remaining){
+      alert(`حداکثر مقدار قابل درخواست برای این کالا ${remaining} ${p.unit || "واحد"} است.`);
+      return;
+    }
+
+    cart[id] = next;
+  }
+
   saveCart();
 }
 
 function setCartQuantity(id, value){
   const quantity = Math.floor(Number(value));
+
   if(!Number.isFinite(quantity) || quantity < 1){
     alert("تعداد باید حداقل ۱ باشد.");
     renderCart();
     return;
   }
+
   if(!Object.prototype.hasOwnProperty.call(cart,id)) return;
+
+  const p = products.find(x => String(x.id) === String(id));
+
+  if(!p){
+    alert("این کالا دیگر فعال نیست.");
+    renderCart();
+    return;
+  }
+
+  const target = Number(p.target) || 0;
+  const ordered = Number(p.ordered) || 0;
+  const remaining = Math.max(0, target - ordered);
+
+  if(target > 0 && quantity > remaining){
+    alert(`حداکثر مقدار قابل درخواست برای این کالا ${remaining} ${p.unit || "واحد"} است.`);
+    renderCart();
+    return;
+  }
+
   cart[id] = quantity;
   saveCart();
 }
