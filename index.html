@@ -1409,11 +1409,8 @@ function checkoutCart(){
     price: Number(item.product.groupPrice)||0
   }));
 
-  closeCartModal();
-
-setTimeout(function(){
   openTallyForm(summary, cartData);
-}, 300);
+closeCartModal();
 }
 
 
