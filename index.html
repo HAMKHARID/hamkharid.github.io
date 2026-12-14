@@ -956,11 +956,12 @@ const reached = Number(p.target) > 0 &&
 
      ${!reached ? `
   <div class="countdown-box">
-    <span>زمان باقی‌مانده تا پایان کمپین</span>
-    <strong class="countdown" data-end="${p.endDate}">
-      در حال محاسبه...
-    </strong>
-  </div>
+  <span>زمان باقی‌مانده تا پایان کمپین</span>
+  <strong class="countdown" data-end="${p.endDate}">
+    در حال محاسبه...
+  </strong>
+  <small>پایان کمپین: ${formatPersianDate(p.endDate)}</small>
+</div>
 ` : ''}
 
      <div class="progress-row">
@@ -1136,7 +1137,20 @@ function formatToman(value){
   return Math.max(0, Number(value) || 0).toLocaleString("fa-IR") + " تومان";
 }
 
+function formatPersianDate(value){
+  if(!value) return "—";
 
+  const date = new Date(value);
+
+  if(Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  }).format(date);
+}
+ 
 function addToCart(id){
   if(!currentUser){
     alert("برای داشتن سبد خرید اختصاصی، ابتدا وارد حساب هم‌خرید شوید.");
