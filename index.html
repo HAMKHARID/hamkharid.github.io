@@ -438,6 +438,35 @@ body.cart-modal-open {
     padding: 18px;
   }
 }
+
+/* کمپین تکمیل‌شده */
+.campaign-complete {
+  opacity: 0.65;
+  filter: grayscale(25%);
+}
+
+.campaign-complete .bar {
+  background: #145c45;
+}
+
+.campaign-complete-message {
+  background: #e8f3ed;
+  color: #145c45;
+  border: 1px solid #b8d8c8;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.campaign-complete button:disabled {
+  background: #999 !important;
+  color: #fff !important;
+  cursor: not-allowed;
+  opacity: 1;
+}
  
 </style>
 </head>
@@ -874,12 +903,15 @@ function render(){
    ? Math.min(100,Math.round((p.ordered/p.target)*100))
    : 0;
 
+const reached = Number(p.target) > 0 &&
+                Number(p.ordered) >= Number(p.target);
+  
   const originalPrice = Number(p.originalPrice || 0);
   const groupPrice = Number(p.groupPrice || 0);
   const saving = originalPrice - groupPrice;
 
   return `
-   <article class="card" id="product-${p.id}">
+   <article class="card ${reached ? 'campaign-complete' : ''}" id="product-${p.id}">
    <button class="favorite-btn"
  onclick="toggleFavorite('${p.id}')"
  title="افزودن به علاقه‌مندی‌ها">
@@ -939,13 +971,21 @@ function render(){
 </div>
 
      <div class="progress-row">
-      <span>${p.status}</span>
-      <b>${pct.toLocaleString('fa-IR')}٪</b>
-     </div>
+  <span>${reached ? 'حدنصاب تکمیل شد' : p.status}</span>
+  <b>${pct.toLocaleString('fa-IR')}٪</b>
+</div>
 
-     <button class="btn" onclick="addToCart('${p.id}')">
-      افزودن به سبد خرید
-     </button>
+${reached ? `
+  <div class="campaign-complete-message">
+    حدنصاب این کمپین تکمیل شده است؛ امکان ثبت درخواست جدید وجود ندارد.
+  </div>
+` : ''}
+
+     <button class="btn" 
+  onclick="addToCart('${p.id}')"
+  ${reached ? 'disabled' : ''}>
+  ${reached ? 'تکمیل ظرفیت کمپین' : 'افزودن به سبد خرید'}
+</button>
      <button class="btn" style="background:#e8f3ed;color:#145c45;margin-top:8px"
  onclick="invite('${p.id}')">
  دعوت دوستان
