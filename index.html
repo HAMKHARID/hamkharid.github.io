@@ -1572,6 +1572,17 @@ if(key){
 
 }
 
+else if(data.type === "HAMKHARID_ADDRESS_RESULT"){
+
+  if(data.success && data.address){
+    window.hamkharidSavedAddress = data.address;
+    console.log("نشانی مشتری دریافت شد.");
+  }else{
+    console.error("خطا در دریافت نشانی:", data.message);
+  }
+
+}
+ 
 else if(data.type === "HAMKHARID_CART_SAVED"){
 
   if(!data.success){
