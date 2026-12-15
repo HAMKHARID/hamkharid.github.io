@@ -1081,6 +1081,20 @@ function requestAddressFromServer(){
     authFrameOrigin
   );
 }
+
+function sendAddressToServer(addressData){
+  if(!currentUser || !authFrameWindow || !authFrameOrigin){
+    return;
+  }
+
+  authFrameWindow.postMessage(
+    {
+      type:"HAMKHARID_SAVE_ADDRESS",
+      address:addressData
+    },
+    authFrameOrigin
+  );
+}
  
  function sendCartToServer(){
 
