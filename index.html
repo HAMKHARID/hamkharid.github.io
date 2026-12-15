@@ -1071,6 +1071,17 @@ function requestCartFromServer(){
   );
 }
 
+function requestAddressFromServer(){
+  if(!currentUser || !authFrameWindow || !authFrameOrigin){
+    return;
+  }
+
+  authFrameWindow.postMessage(
+    {type:"HAMKHARID_GET_ADDRESS"},
+    authFrameOrigin
+  );
+}
+ 
  function sendCartToServer(){
 
   if(!currentUser || !authFrameWindow || !authFrameOrigin){
@@ -1500,6 +1511,7 @@ window.addEventListener("message", function(event){
   currentUser = data.user;
   updateAuthUI();
   requestCartFromServer();
+   requestAddressFromServer();
   closeAuthModal();
 }else if(data.type === "HAMKHARID_SESSION"){
 
@@ -1507,6 +1519,7 @@ window.addEventListener("message", function(event){
     updateAuthUI();
     if(currentUser){
   requestCartFromServer();
+     requestAddressFromServer();
 }else{
   cart = {};
   renderCart();
