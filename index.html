@@ -1073,13 +1073,15 @@ function requestCartFromServer(){
 
 function requestAddressFromServer(){
   if(!currentUser || !authFrameWindow || !authFrameOrigin){
-    return;
+    return false;
   }
 
   authFrameWindow.postMessage(
     {type:"HAMKHARID_GET_ADDRESS"},
     authFrameOrigin
   );
+
+  return true;
 }
 
 function sendAddressToServer(addressData){
@@ -1589,10 +1591,41 @@ if(key){
 else if(data.type === "HAMKHARID_ADDRESS_RESULT"){
 
   if(data.success && data.address){
+
     window.hamkharidSavedAddress = data.address;
+
+    const pending = window.hamkharidPendingCheckout;
+
+    if(pending){
+      window.hamkharidPendingCheckout = null;
+
+      openTallyForm(
+        pending.summary,
+        pending.cartData,
+        data.address
+      );
+    }
+
     console.log("نشانی مشتری دریافت شد.");
+
   }else{
+
+    window.hamkharidPendingCheckout = null;
+
     console.error("خطا در دریافت نشانی:", data.message);
+
+    alert("دریافت نشانی شما با مشکل مواجه شد. لطفاً دوباره تلاش کنید.");
+
+  }
+
+}
+
+ else if(data.type === "HAMKHARID_ADDRESS_SAVED"){
+
+  if(data.success){
+    console.log("نشانی مشتری با موفقیت ذخیره شد.");
+  }else{
+    console.error("خطا در ذخیره نشانی:", data.message);
   }
 
 }
@@ -1621,11 +1654,14 @@ function logoutAccount(){
 }
 
 
-function openTallyForm(cartSummary, cartData){
+function openTallyForm(cartSummary, cartData, addressData){
+
   if(!window.Tally || typeof window.Tally.openPopup !== "function"){
     alert("فرم ثبت درخواست هنوز بارگذاری نشده است. چند لحظه دیگر دوباره تلاش کنید.");
     return;
   }
+
+  const address = addressData || {};
 
   window.Tally.openPopup("1W7YMM", {
     layout: "modal",
@@ -1636,7 +1672,9 @@ function openTallyForm(cartSummary, cartData){
       customer_name: currentUser && currentUser.name ? currentUser.name : "",
       mobile: currentUser && currentUser.mobile ? currentUser.mobile : "",
       cart: cartSummary || "بدون کالای انتخاب‌شده",
-      cart_json: JSON.stringify(cartData || [])
+      cart_json: JSON.stringify(cartData || []),
+      residence: address.residence || "",
+      delivery: address.delivery || ""
     }
   });
 }
@@ -1682,7 +1720,17 @@ function checkoutCart(){
     price: Number(item.product.groupPrice)||0
   }));
 
-  openTallyForm(summary, cartData);
+  window.hamkharidPendingCheckout = {
+  summary: summary,
+  cartData: cartData
+};
+
+if(!requestAddressFromServer()){
+  window.hamkharidPendingCheckout = null;
+  alert("دریافت اطلاعات حساب کاربری امکان‌پذیر نیست. لطفاً دوباره وارد شوید.");
+  return;
+}
+
 closeCartModal();
 }
 
