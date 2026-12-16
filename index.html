@@ -673,6 +673,13 @@ onclick="openTrackingPage()" hidden>پیگیری سفارش‌ها</button>
  </div>
 </div>
 <script src="https://tally.so/widgets/embed.js"></script>
+ <script>
+  window.addEventListener("load", function () {
+    if (window.Tally && typeof window.Tally.loadEmbeds === "function") {
+      window.Tally.loadEmbeds();
+    }
+  });
+</script>
 <script>
 /*
   تنظیمات مدیر سایت:
