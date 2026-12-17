@@ -2155,6 +2155,14 @@ function showTrackingList(type){
   ${trackingEscapeHtml(item.createdAt)}
 </td>
 
+<td style="padding:12px;border-bottom:1px solid #e5eae7;white-space:nowrap;">
+  ${trackingEscapeHtml(item.paidAt || "-")}
+</td>
+
+<td style="padding:12px;border-bottom:1px solid #e5eae7;white-space:nowrap;">
+  ${trackingEscapeHtml(item.shippedAt || "-")}
+</td>
+
         <td style="padding:12px;border-bottom:1px solid #e5eae7;white-space:nowrap;">
   ${trackingEscapeHtml(item.shippingTrackingCode || "-")}
 </td>
@@ -2188,6 +2196,8 @@ function showTrackingList(type){
               <th style="padding:12px;">کد سفارش</th>
               <th style="padding:12px;">کد قلم</th>
               <th style="padding:12px;">تاریخ ثبت</th>
+              <th style="padding:12px;">تاریخ پرداخت</th>
+              <th style="padding:12px;">تاریخ ارسال</th>
               <th style="padding:12px;">کد رهگیری ارسال</th>
             </tr>
           </thead>
