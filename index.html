@@ -1430,6 +1430,13 @@ function renderCart(){
   </div>`;
 }
     const p = item.product;
+   const currentOrderItems = (trackingOrdersData?.active || [])
+  .filter(order => order.orderCode === "HK-14050925-004");
+
+const paidItem = currentOrderItems.find(order =>
+  String(order.productId) === String(item.id) &&
+  order.paymentStatus === "پرداخت شده"
+);
     const unitPrice = Math.max(0,Number(p.groupPrice)||0);
     const lineTotal = unitPrice * item.qty;
     total += lineTotal;
@@ -1441,7 +1448,9 @@ function renderCart(){
         ${cartLocked !== false
   ? `<div class="cart-controls">
        <span>تعداد: ${item.qty} ${escapeCartText(p.unit)}</span>
-       <strong style="color:#145c45">پرداخت شده</strong>
+       <strong style="color:#145c45">
+  ${paidItem ? "پرداخت شده" : "در انتظار پرداخت"}
+</strong>
      </div>`
   : `<div class="cart-controls">
        <button type="button" data-cart-action="increase" data-id="${escapeCartText(item.id)}">+</button>
@@ -1909,6 +1918,7 @@ function openTrackingPage(){
  let trackingOrdersData = null;
  let cartLocked = null;
 let trackingCurrentList = "active";
+ let currentCartOrderCode = "";
 
 function handleTrackingResult(data){
 
