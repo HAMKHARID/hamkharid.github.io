@@ -1404,18 +1404,31 @@ function renderCart(){
     host.className = "cart-empty";
     host.textContent = "سبد خرید شما خالی است. از بخش محصولات، کالاهای موردنظرتان را اضافه کنید.";
     footer.hidden = true;
+
+    const checkoutButton = document.getElementById("checkoutCartButton");
+    const clearButton = document.getElementById("clearCartButton");
+
+    if(checkoutButton) checkoutButton.hidden = true;
+    if(clearButton) clearButton.hidden = true;
+
     return;
-  }
+}
 
   host.className = "cart-list";
   let total = 0;
   host.innerHTML = entries.map(item => {
     if(!item.product){
-      return `<div class="cart-row">
-        <div class="cart-row-info"><b>یک کالای غیرفعال یا حذف‌شده</b><small>برای ادامه، این مورد را از سبد حذف کنید.</small></div>
-        <button class="cart-controls remove-cart" type="button" data-cart-action="remove" data-id="${escapeCartText(item.id)}">حذف</button>
-      </div>`;
+  return `<div class="cart-row">
+    <div class="cart-row-info">
+      <b>یک کالای غیرفعال یا حذف‌شده</b>
+      <small>این کالا دیگر در فهرست محصولات فعال نیست.</small>
+    </div>
+    ${cartLocked === false
+      ? `<button class="cart-controls remove-cart" type="button" data-cart-action="remove" data-id="${escapeCartText(item.id)}">حذف</button>`
+      : `<strong style="color:#145c45">سفارش قفل است</strong>`
     }
+  </div>`;
+}
     const p = item.product;
     const unitPrice = Math.max(0,Number(p.groupPrice)||0);
     const lineTotal = unitPrice * item.qty;
@@ -1425,7 +1438,7 @@ function renderCart(){
       <div class="cart-row-info">
         <b>${escapeCartText(p.name)}</b>
         <small>${formatToman(unitPrice)} برای هر ${escapeCartText(p.unit)}</small>
-        ${cartLocked
+        ${cartLocked !== false
   ? `<div class="cart-controls">
        <span>تعداد: ${item.qty} ${escapeCartText(p.unit)}</span>
        <strong style="color:#145c45">پرداخت شده</strong>
@@ -1454,6 +1467,12 @@ if(cartLocked){
   footer.prepend(notice);
 }
   footer.hidden = false;
+
+ const checkoutButton = document.getElementById("checkoutCartButton");
+const clearButton = document.getElementById("clearCartButton");
+
+if(checkoutButton) checkoutButton.hidden = cartLocked !== false;
+if(clearButton) clearButton.hidden = cartLocked !== false;
 
   host.querySelectorAll("[data-cart-action]").forEach(button => {
     button.addEventListener("click", () => {
@@ -1573,6 +1592,8 @@ window.addEventListener("message", function(event){
   currentUser = data.user;
   updateAuthUI();
   requestCartFromServer();
+   cartLocked = null;
+trackingPageRequested = false;
    authFrameWindow.postMessage(
   {type:"HAMKHARID_GET_ORDERS"},
   authFrameOrigin
@@ -1585,6 +1606,8 @@ window.addEventListener("message", function(event){
     updateAuthUI();
     if(currentUser){
   requestCartFromServer();
+     cartLocked = null;
+trackingPageRequested = false;
      authFrameWindow.postMessage(
   {type:"HAMKHARID_GET_ORDERS"},
   authFrameOrigin
@@ -1701,6 +1724,9 @@ function logoutAccount(){
   }
   const button = document.getElementById("accountLogoutButton");
   if(button){ button.disabled = true; button.textContent = "در حال خروج…"; }
+ cartLocked = null;
+trackingOrdersData = null;
+trackingPageRequested = false;
   authFrameWindow.postMessage({type:"HAMKHARID_LOGOUT"}, authFrameOrigin || "*");
   window.setTimeout(() => {
     if(button && button.disabled){ button.disabled = false; button.textContent = "خروج"; }
