@@ -1192,6 +1192,11 @@ function addToCart(id){
     return;
   }
 
+if(cartLocked !== false){
+  alert("سفارش شما پرداخت شده است و امکان افزودن کالای جدید وجود ندارد. برای پیگیری سفارش به بخش رهگیری مراجعه کنید.");
+  return;
+}
+ 
   const p = products.find(x => String(x.id) === String(id));
 
   if(!p){
@@ -1228,6 +1233,10 @@ function addToCart(id){
 
 
 function changeCartQuantity(id, amount){
+   if(cartLocked !== false){
+    alert("این سفارش پرداخت شده است و امکان تغییر تعداد کالا وجود ندارد. برای پیگیری سفارش به بخش رهگیری مراجعه کنید.");
+    return;
+  }
   if(!Object.prototype.hasOwnProperty.call(cart,id)) return;
 
   const p = products.find(x => String(x.id) === String(id));
@@ -1255,6 +1264,11 @@ function changeCartQuantity(id, amount){
 }
 
 function setCartQuantity(id, value){
+   if(cartLocked !== false){
+    alert("این سفارش پرداخت شده است و امکان تغییر تعداد کالا وجود ندارد. برای پیگیری سفارش به بخش رهگیری مراجعه کنید.");
+    renderCart();
+    return;
+  }
   const quantity = Math.floor(Number(value));
 
   if(!Number.isFinite(quantity) || quantity < 1){
@@ -1288,11 +1302,20 @@ function setCartQuantity(id, value){
 }
 
 function removeFromCart(id){
+  if(cartLocked !== false){
+    alert("این سفارش پرداخت شده است و امکان حذف کالا وجود ندارد. برای پیگیری سفارش به بخش رهگیری مراجعه کنید.");
+    return;
+  }
+
   delete cart[id];
   saveCart();
 }
 
 function clearCart(){
+ if(cartLocked){
+  alert("این سفارش پرداخت شده است و امکان خالی کردن سبد وجود ندارد.");
+  return;
+}
   if(!Object.keys(cart).length) return;
   if(!confirm("همه کالاها از سبد خرید حذف شوند؟")) return;
   cart = {};
@@ -1421,8 +1444,11 @@ function renderCart(){
   }).join("");
 
   document.getElementById("cartTotal").textContent = formatToman(total);
- if(cartLocked){
+ footer.querySelectorAll(".cart-lock-notice").forEach(el => el.remove());
+
+if(cartLocked){
   const notice = document.createElement("div");
+  notice.className = "cart-lock-notice";
   notice.style.cssText = "background:#fff3cd;color:#856404;padding:12px;border-radius:10px;margin-top:12px;line-height:1.9;";
   notice.textContent = "این سفارش پرداخت شده است و امکان تغییر، حذف کالا یا انصراف از آن وجود ندارد. برای مشاهده وضعیت سفارش از بخش پیگیری سفارش‌ها استفاده کنید.";
   footer.prepend(notice);
@@ -1740,6 +1766,11 @@ function checkoutCart(){
     return;
   }
 
+if(cartLocked){
+  alert("این سفارش پرداخت شده است و امکان ثبت مجدد، تغییر یا انصراف وجود ندارد. برای مشاهده وضعیت، از بخش پیگیری سفارش‌ها استفاده کنید.");
+  return;
+}
+ 
   const cartData = entries.map(item => ({
     id: String(item.product.id),
     name: item.product.name,
@@ -1848,7 +1879,7 @@ function openTrackingPage(){
 });
 
  let trackingOrdersData = null;
- let cartLocked = false;
+ let cartLocked = null;
 let trackingCurrentList = "active";
 
 function handleTrackingResult(data){
