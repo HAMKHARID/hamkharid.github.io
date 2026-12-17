@@ -2053,6 +2053,7 @@ function trackingEscapeHtml(value){
   });
 }
 
+
 function showTrackingList(type){
 
   trackingCurrentList = type;
@@ -2070,44 +2071,125 @@ function showTrackingList(type){
     ? trackingOrdersData.previous || []
     : trackingOrdersData.active || [];
 
+  const title = type === "previous"
+    ? "سوابق سفارش‌های قبلی"
+    : "سفارش‌های فعال";
+
   if(orders.length === 0){
     container.innerHTML = type === "previous"
-      ? "<p>هنوز سفارش تحویل‌شده‌ای ندارید.</p>"
+      ? "<p>هنوز سابقه سفارشی ندارید.</p>"
       : "<p>در حال حاضر سفارش فعالی ندارید.</p>";
     return;
   }
 
-  container.innerHTML = orders.map(function(item){
+  function getItemStatus(item){
+
+    if(
+      item.status === "لغو شده" ||
+      item.paymentStatus === "لغو شده"
+    ){
+      return "لغو شده";
+    }
+
+    if(
+      item.deliveryDate ||
+      item.status === "تحویل شده"
+    ){
+      return "تحویل‌شده";
+    }
+
+    if(item.shippedAt){
+      return "در حال ارسال";
+    }
+
+    if(
+      item.paymentStatus === "پرداخت شده" ||
+      item.paidAt
+    ){
+      return "پرداخت‌شده";
+    }
+
+    return "در انتظار پرداخت";
+  }
+
+  const rows = orders.map(function(item){
+
+    const status = getItemStatus(item);
+
+    const statusColor =
+      status === "لغو شده" ? "#b42318" :
+      status === "در انتظار پرداخت" ? "#a15c00" :
+      status === "تحویل‌شده" ? "#18794e" :
+      "#145c45";
 
     return `
-      <div style="border:1px solid #e5e5e5;border-radius:12px;padding:15px;margin:12px 0;background:#fafafa;">
+      <tr>
+        <td>${trackingEscapeHtml(item.productName)}</td>
 
-        <h3 style="color:#145c45;margin:0 0 12px;">
-          ${trackingEscapeHtml(item.productName)}
-        </h3>
+        <td>
+          ${trackingEscapeHtml(item.quantity)}
+          ${trackingEscapeHtml(item.unit)}
+        </td>
 
-        <p>کد سفارش: ${trackingEscapeHtml(item.orderCode)}</p>
-        <p>کد قلم سفارش: ${trackingEscapeHtml(item.itemCode)}</p>
-        <p>تعداد: ${trackingEscapeHtml(item.quantity)} ${trackingEscapeHtml(item.unit)}</p>
-        <p>وضعیت قلم: <strong>${trackingEscapeHtml(
-  item.status === "لغو شده" || item.paymentStatus === "لغو شده"
-    ? "لغو شده"
-    : item.paymentStatus === "پرداخت شده" || item.paidAt
-      ? "پرداخت‌شده"
-      : "در انتظار پرداخت"
-)}</strong></p>
-       
-        <p>تاریخ ثبت: ${trackingEscapeHtml(item.createdAt)}</p>
+        <td>
+          <strong style="color:${statusColor}">
+            ${trackingEscapeHtml(status)}
+          </strong>
+        </td>
 
-        ${item.paidAt ? `<p>تاریخ پرداخت: ${trackingEscapeHtml(item.paidAt)}</p>` : ""}
-        ${item.shippedAt ? `<p>تاریخ ارسال: ${trackingEscapeHtml(item.shippedAt)}</p>` : ""}
-        ${item.deliveryDate ? `<p>تاریخ تحویل: ${trackingEscapeHtml(item.deliveryDate)}</p>` : ""}
-        ${item.shippingTrackingCode ? `<p>کد رهگیری ارسال: ${trackingEscapeHtml(item.shippingTrackingCode)}</p>` : ""}
+        <td>${trackingEscapeHtml(item.orderCode)}</td>
 
-      </div>
+        <td>${trackingEscapeHtml(item.itemCode)}</td>
+
+        <td>${trackingEscapeHtml(item.createdAt)}</td>
+
+        <td>
+          ${trackingEscapeHtml(item.shippingTrackingCode || "-")}
+        </td>
+      </tr>
     `;
   }).join("");
+
+  container.innerHTML = `
+    <div style="margin:15px 0;">
+      <h3 style="color:#145c45;">${title}</h3>
+
+      <p style="color:#666;">
+        تعداد اقلام: ${orders.length}
+      </p>
+
+      <div style="overflow-x:auto;border:1px solid #e5e5e5;border-radius:12px;">
+
+        <table style="
+          width:100%;
+          min-width:750px;
+          border-collapse:collapse;
+          text-align:center;
+          background:#fff;
+        ">
+
+          <thead>
+            <tr style="background:#f0f5f2;">
+              <th style="padding:12px;">کالا</th>
+              <th style="padding:12px;">تعداد</th>
+              <th style="padding:12px;">وضعیت</th>
+              <th style="padding:12px;">کد سفارش</th>
+              <th style="padding:12px;">کد قلم</th>
+              <th style="padding:12px;">تاریخ ثبت</th>
+              <th style="padding:12px;">کد رهگیری ارسال</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${rows}
+          </tbody>
+
+        </table>
+      </div>
+    </div>
+  `;
 }
+
  
 </script>
 </body></html>
