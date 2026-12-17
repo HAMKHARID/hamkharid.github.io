@@ -2112,7 +2112,11 @@ function showTrackingList(type){
     return "در انتظار پرداخت";
   }
 
-  const rows = orders.map(function(item){
+  const rows = orders.map(function(item, index){
+
+    const rowBackground = index % 2 === 0
+      ? "#ffffff"
+      : "#f1f6f3";
 
     const status = getItemStatus(item);
 
@@ -2123,29 +2127,37 @@ function showTrackingList(type){
       "#145c45";
 
     return `
-      <tr>
-        <td>${trackingEscapeHtml(item.productName)}</td>
+      <tr style="background:${rowBackground};">
+        <td style="padding:12px;border-bottom:1px solid #e5eae7;font-weight:600;">
+  ${trackingEscapeHtml(item.productName)}
+</td>
 
-        <td>
-          ${trackingEscapeHtml(item.quantity)}
-          ${trackingEscapeHtml(item.unit)}
-        </td>
+        <td style="padding:12px;border-bottom:1px solid #e5eae7;">
+  ${trackingEscapeHtml(item.quantity)}
+  ${trackingEscapeHtml(item.unit)}
+</td>
 
-        <td>
-          <strong style="color:${statusColor}">
-            ${trackingEscapeHtml(status)}
-          </strong>
-        </td>
+        <td style="padding:12px;border-bottom:1px solid #e5eae7;">
+  <strong style="color:${statusColor}">
+    ${trackingEscapeHtml(status)}
+  </strong>
+</td>
 
-        <td>${trackingEscapeHtml(item.orderCode)}</td>
+        <td style="padding:12px;border-bottom:1px solid #e5eae7;">
+  ${trackingEscapeHtml(item.orderCode)}
+</td>
 
-        <td>${trackingEscapeHtml(item.itemCode)}</td>
+        <td style="padding:12px;border-bottom:1px solid #e5eae7;">
+  ${trackingEscapeHtml(item.itemCode)}
+</td>
 
-        <td>${trackingEscapeHtml(item.createdAt)}</td>
+        <td style="padding:12px;border-bottom:1px solid #e5eae7;white-space:nowrap;">
+  ${trackingEscapeHtml(item.createdAt)}
+</td>
 
-        <td>
-          ${trackingEscapeHtml(item.shippingTrackingCode || "-")}
-        </td>
+        <td style="padding:12px;border-bottom:1px solid #e5eae7;white-space:nowrap;">
+  ${trackingEscapeHtml(item.shippingTrackingCode || "-")}
+</td>
       </tr>
     `;
   }).join("");
