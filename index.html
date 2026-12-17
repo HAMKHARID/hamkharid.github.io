@@ -1431,7 +1431,9 @@ function renderCart(){
 }
     const p = item.product;
    const currentOrderItems = (trackingOrdersData?.active || [])
-  .filter(order => order.orderCode === "HK-14050925-004");
+  .filter(order =>
+    order.orderCode === currentCartOrderCode
+  );
 
 const paidItem = currentOrderItems.find(order =>
   String(order.productId) === String(item.id) &&
@@ -1602,6 +1604,7 @@ window.addEventListener("message", function(event){
   updateAuthUI();
   requestCartFromServer();
    cartLocked = null;
+   currentCartOrderCode = "";
 trackingPageRequested = false;
    authFrameWindow.postMessage(
   {type:"HAMKHARID_GET_ORDERS"},
@@ -1616,6 +1619,7 @@ trackingPageRequested = false;
     if(currentUser){
   requestCartFromServer();
      cartLocked = null;
+     currentCartOrderCode = "";
 trackingPageRequested = false;
      authFrameWindow.postMessage(
   {type:"HAMKHARID_GET_ORDERS"},
@@ -1734,6 +1738,7 @@ function logoutAccount(){
   const button = document.getElementById("accountLogoutButton");
   if(button){ button.disabled = true; button.textContent = "در حال خروج…"; }
  cartLocked = null;
+ currentCartOrderCode = "";
 trackingOrdersData = null;
 trackingPageRequested = false;
   authFrameWindow.postMessage({type:"HAMKHARID_LOGOUT"}, authFrameOrigin || "*");
@@ -1920,6 +1925,7 @@ function openTrackingPage(){
 let trackingCurrentList = "active";
  let currentCartOrderCode = "";
 
+
 function handleTrackingResult(data){
 
   const section = document.getElementById("trackingSection");
@@ -1934,17 +1940,28 @@ function handleTrackingResult(data){
 
     trackingPageRequested = false;
     cartLocked = null;
+    currentCartOrderCode = "";
     renderCart();
     return;
   }
 
   trackingOrdersData = data.data || {
     active: [],
-    previous: []
+    previous: [],
+    currentOrderCode: ""
   };
 
-  cartLocked = (trackingOrdersData.active || []).some(item =>
-    item.paymentStatus === "پرداخت شده" || Boolean(item.paidAt)
+  currentCartOrderCode =
+    trackingOrdersData.currentOrderCode || "";
+
+  const currentOrderItems =
+    (trackingOrdersData.active || []).filter(item =>
+      item.orderCode === currentCartOrderCode
+    );
+
+  cartLocked = currentOrderItems.some(item =>
+    item.paymentStatus === "پرداخت شده" ||
+    Boolean(item.paidAt)
   );
 
   renderCart();
@@ -1968,6 +1985,7 @@ function handleTrackingResult(data){
 
   trackingPageRequested = false;
 }
+
 
 function trackingEscapeHtml(value){
   return String(value ?? "").replace(/[&<>"']/g, function(char){
