@@ -2089,8 +2089,14 @@ function showTrackingList(type){
         <p>کد سفارش: ${trackingEscapeHtml(item.orderCode)}</p>
         <p>کد قلم سفارش: ${trackingEscapeHtml(item.itemCode)}</p>
         <p>تعداد: ${trackingEscapeHtml(item.quantity)} ${trackingEscapeHtml(item.unit)}</p>
-        <p>وضعیت سفارش: <strong>${trackingEscapeHtml(item.status)}</strong></p>
-        <p>وضعیت پرداخت: ${trackingEscapeHtml(item.paymentStatus)}</p>
+        <p>وضعیت قلم: <strong>${trackingEscapeHtml(
+  item.status === "لغو شده" || item.paymentStatus === "لغو شده"
+    ? "لغو شده"
+    : item.paymentStatus === "پرداخت شده" || item.paidAt
+      ? "پرداخت‌شده"
+      : "در انتظار پرداخت"
+)}</strong></p>
+       
         <p>تاریخ ثبت: ${trackingEscapeHtml(item.createdAt)}</p>
 
         ${item.paidAt ? `<p>تاریخ پرداخت: ${trackingEscapeHtml(item.paidAt)}</p>` : ""}
