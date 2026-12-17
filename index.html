@@ -1454,6 +1454,29 @@ function renderCart(){
   .filter(order =>
     order.orderCode === currentCartOrderCode
   );
+
+const cartProductIds = Object.keys(cart);
+
+const hasPaidCartItems = cartProductIds.some(id =>
+  currentOrderItems.some(order =>
+    String(order.productId) === String(id) &&
+    (
+      order.paymentStatus === "پرداخت شده" ||
+      Boolean(order.paidAt)
+    )
+  )
+);
+
+const hasUnpaidCartItems = cartProductIds.some(id =>
+  !currentOrderItems.some(order =>
+    String(order.productId) === String(id) &&
+    (
+      order.paymentStatus === "پرداخت شده" ||
+      Boolean(order.paidAt)
+    )
+  )
+);
+ 
   host.innerHTML = entries.map(item => {
     if(!item.product){
   return `<div class="cart-row">
@@ -1469,7 +1492,10 @@ function renderCart(){
 
 const paidItem = currentOrderItems.find(order =>
   String(order.productId) === String(item.id) &&
-  order.paymentStatus === "پرداخت شده"
+  (
+    order.paymentStatus === "پرداخت شده" ||
+    Boolean(order.paidAt)
+  )
 );
     const unitPrice = Math.max(0,Number(p.groupPrice)||0);
     const lineTotal = unitPrice * item.qty;
@@ -1513,28 +1539,6 @@ if(hasPaidCartItems){
 
  const checkoutButton = document.getElementById("checkoutCartButton");
 const clearButton = document.getElementById("clearCartButton");
-
-const cartProductIds = Object.keys(cart);
-
-const hasPaidCartItems = cartProductIds.some(id =>
-  currentOrderItems.some(order =>
-    String(order.productId) === String(id) &&
-    (
-      order.paymentStatus === "پرداخت شده" ||
-      Boolean(order.paidAt)
-    )
-  )
-);
-
-const hasUnpaidCartItems = cartProductIds.some(id =>
-  !currentOrderItems.some(order =>
-    String(order.productId) === String(id) &&
-    (
-      order.paymentStatus === "پرداخت شده" ||
-      Boolean(order.paidAt)
-    )
-  )
-);
 
 if(checkoutButton) checkoutButton.hidden = !hasUnpaidCartItems;
 if(clearButton) clearButton.hidden = hasPaidCartItems;
