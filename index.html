@@ -1402,19 +1402,31 @@ function renderCart(){
       <div class="cart-row-info">
         <b>${escapeCartText(p.name)}</b>
         <small>${formatToman(unitPrice)} برای هر ${escapeCartText(p.unit)}</small>
-        <div class="cart-controls">
-          <button type="button" data-cart-action="increase" data-id="${escapeCartText(item.id)}" aria-label="افزایش تعداد">+</button>
-          <input class="cart-quantity-input" type="number" min="1" step="1" inputmode="numeric" value="${item.qty}" data-cart-action="set-quantity" data-id="${escapeCartText(item.id)}" aria-label="تعداد ${escapeCartText(p.name)} به ${escapeCartText(p.unit)}">
-          <span>${escapeCartText(p.unit)}</span>
-          <button type="button" data-cart-action="decrease" data-id="${escapeCartText(item.id)}" aria-label="کاهش تعداد">−</button>
-          <button class="remove-cart" type="button" data-cart-action="remove" data-id="${escapeCartText(item.id)}">حذف</button>
-        </div>
+        ${cartLocked
+  ? `<div class="cart-controls">
+       <span>تعداد: ${item.qty} ${escapeCartText(p.unit)}</span>
+       <strong style="color:#145c45">پرداخت شده</strong>
+     </div>`
+  : `<div class="cart-controls">
+       <button type="button" data-cart-action="increase" data-id="${escapeCartText(item.id)}">+</button>
+       <input class="cart-quantity-input" type="number" min="1" step="1" inputmode="numeric" value="${item.qty}" data-cart-action="set-quantity" data-id="${escapeCartText(item.id)}">
+       <span>${escapeCartText(p.unit)}</span>
+       <button type="button" data-cart-action="decrease" data-id="${escapeCartText(item.id)}">−</button>
+       <button class="remove-cart" type="button" data-cart-action="remove" data-id="${escapeCartText(item.id)}">حذف</button>
+     </div>`
+}
       </div>
       <div class="cart-line-total">${formatToman(lineTotal)}</div>
     </div>`;
   }).join("");
 
   document.getElementById("cartTotal").textContent = formatToman(total);
+ if(cartLocked){
+  const notice = document.createElement("div");
+  notice.style.cssText = "background:#fff3cd;color:#856404;padding:12px;border-radius:10px;margin-top:12px;line-height:1.9;";
+  notice.textContent = "این سفارش پرداخت شده است و امکان تغییر، حذف کالا یا انصراف از آن وجود ندارد. برای مشاهده وضعیت سفارش از بخش پیگیری سفارش‌ها استفاده کنید.";
+  footer.prepend(notice);
+}
   footer.hidden = false;
 
   host.querySelectorAll("[data-cart-action]").forEach(button => {
@@ -1535,6 +1547,10 @@ window.addEventListener("message", function(event){
   currentUser = data.user;
   updateAuthUI();
   requestCartFromServer();
+   authFrameWindow.postMessage(
+  {type:"HAMKHARID_GET_ORDERS"},
+  authFrameOrigin
+);
    requestAddressFromServer();
   closeAuthModal();
 }else if(data.type === "HAMKHARID_SESSION"){
@@ -1543,6 +1559,10 @@ window.addEventListener("message", function(event){
     updateAuthUI();
     if(currentUser){
   requestCartFromServer();
+     authFrameWindow.postMessage(
+  {type:"HAMKHARID_GET_ORDERS"},
+  authFrameOrigin
+);
      requestAddressFromServer();
 }else{
   cart = {};
@@ -1828,6 +1848,7 @@ function openTrackingPage(){
 });
 
  let trackingOrdersData = null;
+ let cartLocked = false;
 let trackingCurrentList = "active";
 
 function handleTrackingResult(data){
@@ -1847,6 +1868,11 @@ function handleTrackingResult(data){
     active: [],
     previous: []
   };
+
+ cartLocked = (trackingOrdersData.active || []).some(item =>
+  item.paymentStatus === "پرداخت شده" || Boolean(item.paidAt)
+);
+ renderCart();
 
   if(message){
     message.textContent = "سفارش‌های شما با موفقیت دریافت شد.";
