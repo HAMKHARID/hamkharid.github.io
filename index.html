@@ -1232,11 +1232,25 @@ if(cartLocked !== false){
 }
 
 
+
 function changeCartQuantity(id, amount){
-   if(cartLocked !== false){
-    alert("این سفارش پرداخت شده است و امکان تغییر تعداد کالا وجود ندارد. برای پیگیری سفارش به بخش رهگیری مراجعه کنید.");
+
+  const currentOrderItems = (trackingOrdersData?.active || [])
+    .filter(order => order.orderCode === currentCartOrderCode);
+
+  const paidItem = currentOrderItems.find(order =>
+  String(order.productId) === String(item.id) &&
+  (
+    order.paymentStatus === "پرداخت شده" ||
+    Boolean(order.paidAt)
+  )
+);
+
+  if(paidItem){
+    alert("این کالا پرداخت شده و امکان تغییر تعداد آن وجود ندارد.");
     return;
   }
+
   if(!Object.prototype.hasOwnProperty.call(cart,id)) return;
 
   const p = products.find(x => String(x.id) === String(id));
@@ -1263,12 +1277,27 @@ function changeCartQuantity(id, amount){
   saveCart();
 }
 
+
+
 function setCartQuantity(id, value){
-   if(cartLocked !== false){
-    alert("این سفارش پرداخت شده است و امکان تغییر تعداد کالا وجود ندارد. برای پیگیری سفارش به بخش رهگیری مراجعه کنید.");
+
+  const currentOrderItems = (trackingOrdersData?.active || [])
+    .filter(order => order.orderCode === currentCartOrderCode);
+
+  const paidItem = currentOrderItems.find(order =>
+    String(order.productId) === String(id) &&
+    (
+      order.paymentStatus === "پرداخت شده" ||
+      Boolean(order.paidAt)
+    )
+  );
+
+  if(paidItem){
+    alert("این کالا پرداخت شده و امکان تغییر تعداد آن وجود ندارد.");
     renderCart();
     return;
   }
+
   const quantity = Math.floor(Number(value));
 
   if(!Number.isFinite(quantity) || quantity < 1){
@@ -1301,9 +1330,22 @@ function setCartQuantity(id, value){
   saveCart();
 }
 
+
 function removeFromCart(id){
-  if(cartLocked !== false){
-    alert("این سفارش پرداخت شده است و امکان حذف کالا وجود ندارد. برای پیگیری سفارش به بخش رهگیری مراجعه کنید.");
+
+  const currentOrderItems = (trackingOrdersData?.active || [])
+    .filter(order => order.orderCode === currentCartOrderCode);
+
+  const paidItem = currentOrderItems.find(order =>
+    String(order.productId) === String(id) &&
+    (
+      order.paymentStatus === "پرداخت شده" ||
+      Boolean(order.paidAt)
+    )
+  );
+
+  if(paidItem){
+    alert("این کالا پرداخت شده و امکان حذف آن وجود ندارد.");
     return;
   }
 
@@ -1447,7 +1489,7 @@ const paidItem = currentOrderItems.find(order =>
       <div class="cart-row-info">
         <b>${escapeCartText(p.name)}</b>
         <small>${formatToman(unitPrice)} برای هر ${escapeCartText(p.unit)}</small>
-        ${cartLocked !== false
+        ${paidItem
   ? `<div class="cart-controls">
        <span>تعداد: ${item.qty} ${escapeCartText(p.unit)}</span>
        <strong style="color:#145c45">
@@ -1482,8 +1524,30 @@ if(cartLocked){
  const checkoutButton = document.getElementById("checkoutCartButton");
 const clearButton = document.getElementById("clearCartButton");
 
-if(checkoutButton) checkoutButton.hidden = cartLocked !== false;
-if(clearButton) clearButton.hidden = cartLocked !== false;
+const cartProductIds = Object.keys(cart);
+
+const hasPaidCartItems = cartProductIds.some(id =>
+  currentOrderItems.some(order =>
+    String(order.productId) === String(id) &&
+    (
+      order.paymentStatus === "پرداخت شده" ||
+      Boolean(order.paidAt)
+    )
+  )
+);
+
+const hasUnpaidCartItems = cartProductIds.some(id =>
+  !currentOrderItems.some(order =>
+    String(order.productId) === String(id) &&
+    (
+      order.paymentStatus === "پرداخت شده" ||
+      Boolean(order.paidAt)
+    )
+  )
+);
+
+if(checkoutButton) checkoutButton.hidden = !hasUnpaidCartItems;
+if(clearButton) clearButton.hidden = hasPaidCartItems;
 
   host.querySelectorAll("[data-cart-action]").forEach(button => {
     button.addEventListener("click", () => {
