@@ -2112,6 +2112,28 @@ function showTrackingList(type){
     return "در انتظار پرداخت";
   }
 
+const statusCounts = {
+  waiting: orders.filter(item =>
+    getItemStatus(item) === "در انتظار پرداخت"
+  ).length,
+
+  paid: orders.filter(item =>
+    getItemStatus(item) === "پرداخت‌شده"
+  ).length,
+
+  shipping: orders.filter(item =>
+    getItemStatus(item) === "در حال ارسال"
+  ).length,
+
+  delivered: orders.filter(item =>
+    getItemStatus(item) === "تحویل‌شده"
+  ).length,
+
+  canceled: orders.filter(item =>
+    getItemStatus(item) === "لغو شده"
+  ).length
+};
+ 
   const rows = orders.map(function(item, index){
 
     const rowBackground = index % 2 === 0
@@ -2173,6 +2195,34 @@ function showTrackingList(type){
   container.innerHTML = `
     <div style="margin:15px 0;">
       <h3 style="color:#145c45;">${title}</h3>
+      <div style="
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:15px 0;
+">
+
+  <div style="background:#fff4df;padding:10px 15px;border-radius:10px;">
+    در انتظار پرداخت: <strong>${statusCounts.waiting}</strong>
+  </div>
+
+  <div style="background:#e8f5ed;padding:10px 15px;border-radius:10px;">
+    پرداخت‌شده: <strong>${statusCounts.paid}</strong>
+  </div>
+
+  <div style="background:#e8f1fa;padding:10px 15px;border-radius:10px;">
+    در حال ارسال: <strong>${statusCounts.shipping}</strong>
+  </div>
+
+  <div style="background:#e8f5ed;padding:10px 15px;border-radius:10px;">
+    تحویل‌شده: <strong>${statusCounts.delivered}</strong>
+  </div>
+
+  <div style="background:#fdecec;padding:10px 15px;border-radius:10px;">
+    لغو شده: <strong>${statusCounts.canceled}</strong>
+  </div>
+
+</div>
 
       <p style="color:#666;">
         تعداد اقلام: ${orders.length}
