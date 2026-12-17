@@ -1841,6 +1841,7 @@ function openTrackingPage(){
   }
 
   trackingOrdersData = null;
+ trackingPageRequested = true;
 
   authFrameWindow.postMessage(
     {type:"HAMKHARID_GET_ORDERS"},
@@ -1878,6 +1879,7 @@ function openTrackingPage(){
 
 });
 
+ let trackingPageRequested = false;
  let trackingOrdersData = null;
  let cartLocked = null;
 let trackingCurrentList = "active";
@@ -1887,11 +1889,16 @@ function handleTrackingResult(data){
   const section = document.getElementById("trackingSection");
   const message = document.getElementById("trackingMessage");
 
-  if(section) section.hidden = false;
-
   if(!data.success){
-    if(message) message.textContent =
-      data.message || "دریافت سفارش‌ها با خطا روبه‌رو شد.";
+
+    if(trackingPageRequested && message){
+      message.textContent =
+        data.message || "دریافت سفارش‌ها با خطا روبه‌رو شد.";
+    }
+
+    trackingPageRequested = false;
+    cartLocked = null;
+    renderCart();
     return;
   }
 
@@ -1900,21 +1907,30 @@ function handleTrackingResult(data){
     previous: []
   };
 
- cartLocked = (trackingOrdersData.active || []).some(item =>
-  item.paymentStatus === "پرداخت شده" || Boolean(item.paidAt)
-);
- renderCart();
+  cartLocked = (trackingOrdersData.active || []).some(item =>
+    item.paymentStatus === "پرداخت شده" || Boolean(item.paidAt)
+  );
 
-  if(message){
-    message.textContent = "سفارش‌های شما با موفقیت دریافت شد.";
+  renderCart();
+
+  // فقط با درخواست خود کاربر، بخش رهگیری نمایش داده شود
+  if(trackingPageRequested){
+
+    if(section) section.hidden = false;
+
+    if(message){
+      message.textContent = "سفارش‌های شما با موفقیت دریافت شد.";
+    }
+
+    showTrackingList("active");
+
+    if(section) section.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
   }
 
-  showTrackingList("active");
-
-  if(section) section.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
+  trackingPageRequested = false;
 }
 
 function trackingEscapeHtml(value){
