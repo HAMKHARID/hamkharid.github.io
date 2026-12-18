@@ -2151,20 +2151,6 @@ const filteredOrders = trackingStatusFilter === "همه"
       getItemStatus(item) === trackingStatusFilter
     );
 
-if(filteredOrders.length === 0){
-  container.innerHTML = `
-    <p style="
-      background:#f5f7f6;
-      padding:18px;
-      border-radius:10px;
-      text-align:center;
-      color:#666;
-    ">
-      در این دسته‌بندی، قلمی برای نمایش وجود ندارد.
-    </p>
-  `;
-  return;
-}
  
   const rows = filteredOrders.map(function(item, index){
 
