@@ -2265,7 +2265,11 @@ const filteredOrders = trackingStatusFilter === "همه"
         تعداد اقلام: ${orders.length}
       </p>
 
-      <div style="overflow-x:auto;border:1px solid #e5e5e5;border-radius:12px;">
+   <div id="trackingTopScroll" style="overflow-x:auto;overflow-y:hidden;height:16px;margin-bottom:5px;">
+  <div id="trackingTopScrollInner" style="height:1px;"></div>
+</div>
+
+    <div id="trackingTableScroll" style="overflow-x:auto;border:1px solid #e5e5e5;border-radius:12px;scrollbar-width:thin;">
 
         <table style="
           width:100%;
@@ -2297,6 +2301,23 @@ const filteredOrders = trackingStatusFilter === "همه"
       </div>
     </div>
   `;
+  const topScroll = document.getElementById("trackingTopScroll");
+  const topScrollInner = document.getElementById("trackingTopScrollInner");
+  const tableScroll = document.getElementById("trackingTableScroll");
+
+  if(topScroll && topScrollInner && tableScroll){
+
+    topScrollInner.style.width = tableScroll.scrollWidth + "px";
+
+    topScroll.onscroll = function(){
+      tableScroll.scrollLeft = topScroll.scrollLeft;
+    };
+
+    tableScroll.onscroll = function(){
+      topScroll.scrollLeft = tableScroll.scrollLeft;
+    };
+  }
+ 
 }
 
  
