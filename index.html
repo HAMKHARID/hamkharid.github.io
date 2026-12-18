@@ -2062,7 +2062,11 @@ function trackingEscapeHtml(value){
 
 function showTrackingList(type){
 
-  trackingCurrentList = type;
+ if(trackingCurrentList !== type){
+  trackingStatusFilter = "همه";
+}
+
+trackingCurrentList = type;
 
 
   const container = document.getElementById("trackingOrdersList");
