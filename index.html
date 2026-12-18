@@ -2152,7 +2152,7 @@ const filteredOrders = trackingStatusFilter === "همه"
     );
 
  
-  const rows = filteredOrders.map(function(item, index){
+  let rows = filteredOrders.map(function(item, index){
 
     const rowBackground = index % 2 === 0
       ? "#ffffff"
