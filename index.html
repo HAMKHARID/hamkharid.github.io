@@ -1567,6 +1567,12 @@ if(clearButton) clearButton.hidden = hasPaidCartItems;
 let currentUser = null;
 let authFrameWindow = null;
 let authFrameOrigin = "";
+ let trackingStatusFilter = "همه";
+
+ function setTrackingStatusFilter(status){
+  trackingStatusFilter = status;
+  showTrackingList(trackingCurrentList);
+}
 
 function updateAuthUI(){
   const name = document.getElementById("accountName");
@@ -2058,6 +2064,7 @@ function showTrackingList(type){
 
   trackingCurrentList = type;
 
+
   const container = document.getElementById("trackingOrdersList");
 
   if(!container) return;
@@ -2133,8 +2140,29 @@ const statusCounts = {
     getItemStatus(item) === "لغو شده"
   ).length
 };
+
+const filteredOrders = trackingStatusFilter === "همه"
+  ? orders
+  : orders.filter(item =>
+      getItemStatus(item) === trackingStatusFilter
+    );
+
+if(filteredOrders.length === 0){
+  container.innerHTML = `
+    <p style="
+      background:#f5f7f6;
+      padding:18px;
+      border-radius:10px;
+      text-align:center;
+      color:#666;
+    ">
+      در این دسته‌بندی، قلمی برای نمایش وجود ندارد.
+    </p>
+  `;
+  return;
+}
  
-  const rows = orders.map(function(item, index){
+  const rows = filteredOrders.map(function(item, index){
 
     const rowBackground = index % 2 === 0
       ? "#ffffff"
@@ -2202,23 +2230,32 @@ const statusCounts = {
   margin:15px 0;
 ">
 
-  <div style="background:#fff4df;padding:10px 15px;border-radius:10px;">
+<div onclick="setTrackingStatusFilter('همه')" style="
+  background:#e9ecef;
+  padding:10px 15px;
+  border-radius:10px;
+  cursor:pointer;
+">
+  نمایش همه اقلام
+</div>
+
+  <div onclick="setTrackingStatusFilter('در انتظار پرداخت')" style="background:#fff4df;padding:10px 15px;border-radius:10px;cursor:pointer;">
     در انتظار پرداخت: <strong>${statusCounts.waiting}</strong>
   </div>
 
-  <div style="background:#e8f5ed;padding:10px 15px;border-radius:10px;">
+ <div onclick="setTrackingStatusFilter('پرداخت‌شده')" style="background:#e8f5ed;padding:10px 15px;border-radius:10px;cursor:pointer;">
     پرداخت‌شده: <strong>${statusCounts.paid}</strong>
   </div>
 
-  <div style="background:#e8f1fa;padding:10px 15px;border-radius:10px;">
+  <div onclick="setTrackingStatusFilter('در حال ارسال')" style="background:#e8f1fa;padding:10px 15px;border-radius:10px;cursor:pointer;">
     در حال ارسال: <strong>${statusCounts.shipping}</strong>
   </div>
 
-  <div style="background:#e8f5ed;padding:10px 15px;border-radius:10px;">
+  <div onclick="setTrackingStatusFilter('تحویل‌شده')" style="background:#e8f5ed;padding:10px 15px;border-radius:10px;cursor:pointer;">
     تحویل‌شده: <strong>${statusCounts.delivered}</strong>
   </div>
 
-  <div style="background:#fdecec;padding:10px 15px;border-radius:10px;">
+  <div onclick="setTrackingStatusFilter('لغو شده')" style="background:#fdecec;padding:10px 15px;border-radius:10px;cursor:pointer;">
     لغو شده: <strong>${statusCounts.canceled}</strong>
   </div>
 
