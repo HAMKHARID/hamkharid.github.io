@@ -1240,11 +1240,12 @@ function addToCart(id){
 }
 
 
-
 function changeCartQuantity(id, amount){
 
   const currentOrderItems = (trackingOrdersData?.active || [])
-    .filter(order => order.orderCode === currentCartOrderCode);
+    .filter(order =>
+      String(order.orderCode) === String(currentCartOrderCode)
+    );
 
   const paidItem = currentOrderItems.find(order =>
     String(order.productId) === String(id) &&
@@ -1264,15 +1265,23 @@ function changeCartQuantity(id, amount){
   const p = products.find(x => String(x.id) === String(id));
   if(!p) return;
 
-  const currentQty = Math.max(0, parseInt(cart[id],10) || 0);
+  // پاک کردن انتخاب قبلی پرداخت این کالا
+  currentOrderItems.forEach(order => {
+    if(String(order.productId) === String(id)){
+      selectedPaymentItemCodes.delete(String(order.itemCode));
+    }
+  });
+
+  const currentQty = Math.max(0,parseInt(cart[id],10)||0);
   const next = currentQty + amount;
 
   if(next <= 0){
     delete cart[id];
-  } else {
+  }else{
+
     const target = Number(p.target) || 0;
     const ordered = Number(p.ordered) || 0;
-    const remaining = Math.max(0, target - ordered);
+    const remaining = Math.max(0,target-ordered);
 
     if(target > 0 && next > remaining){
       alert(`حداکثر مقدار قابل درخواست برای این کالا ${remaining} ${p.unit || "واحد"} است.`);
@@ -1285,12 +1294,12 @@ function changeCartQuantity(id, amount){
   saveCart();
 }
 
-
-
-function setCartQuantity(id, value){
+ function setCartQuantity(id, value){
 
   const currentOrderItems = (trackingOrdersData?.active || [])
-    .filter(order => order.orderCode === currentCartOrderCode);
+    .filter(order =>
+      String(order.orderCode) === String(currentCartOrderCode)
+    );
 
   const paidItem = currentOrderItems.find(order =>
     String(order.productId) === String(id) &&
@@ -1326,7 +1335,7 @@ function setCartQuantity(id, value){
 
   const target = Number(p.target) || 0;
   const ordered = Number(p.ordered) || 0;
-  const remaining = Math.max(0, target - ordered);
+  const remaining = Math.max(0,target-ordered);
 
   if(target > 0 && quantity > remaining){
     alert(`حداکثر مقدار قابل درخواست برای این کالا ${remaining} ${p.unit || "واحد"} است.`);
@@ -1334,15 +1343,23 @@ function setCartQuantity(id, value){
     return;
   }
 
+  // پاک کردن انتخاب قبلی پرداخت این کالا
+  currentOrderItems.forEach(order => {
+    if(String(order.productId) === String(id)){
+      selectedPaymentItemCodes.delete(String(order.itemCode));
+    }
+  });
+
   cart[id] = quantity;
   saveCart();
 }
 
-
-function removeFromCart(id){
+ function removeFromCart(id){
 
   const currentOrderItems = (trackingOrdersData?.active || [])
-    .filter(order => order.orderCode === currentCartOrderCode);
+    .filter(order =>
+      String(order.orderCode) === String(currentCartOrderCode)
+    );
 
   const paidItem = currentOrderItems.find(order =>
     String(order.productId) === String(id) &&
@@ -1357,15 +1374,52 @@ function removeFromCart(id){
     return;
   }
 
+  // پاک کردن انتخاب پرداخت کالا
+  currentOrderItems.forEach(order => {
+    if(String(order.productId) === String(id)){
+      selectedPaymentItemCodes.delete(String(order.itemCode));
+    }
+  });
+
   delete cart[id];
+
   saveCart();
 }
+
 
 function clearCart(){
 
   if(!Object.keys(cart).length) return;
-  if(!confirm("همه کالاها از سبد خرید حذف شوند؟")) return;
-  cart = {};
+
+  if(!confirm("تمام کالاهای پرداخت‌نشده از سبد خرید حذف شوند؟")) return;
+
+  const currentOrderItems = (trackingOrdersData?.active || [])
+    .filter(order =>
+      String(order.orderCode) === String(currentCartOrderCode)
+    );
+
+  const paidProductIds = new Set(
+    currentOrderItems
+      .filter(order =>
+        order.paymentStatus === "پرداخت شده" ||
+        Boolean(order.paidAt)
+      )
+      .map(order => String(order.productId))
+  );
+
+  const newCart = {};
+
+  for(const [id,qty] of Object.entries(cart)){
+
+    if(paidProductIds.has(String(id))){
+      newCart[id] = qty;
+    }
+  }
+
+  cart = newCart;
+
+  selectedPaymentItemCodes.clear();
+
   saveCart();
 }
 
