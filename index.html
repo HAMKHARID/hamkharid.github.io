@@ -2265,11 +2265,7 @@ const filteredOrders = trackingStatusFilter === "همه"
         تعداد اقلام: ${orders.length}
       </p>
 
-   <div id="trackingTopScroll" style="overflow-x:auto;overflow-y:hidden;height:16px;margin-bottom:5px;">
-  <div id="trackingTopScrollInner" style="height:1px;"></div>
-</div>
-
-    <div id="trackingTableScroll" style="overflow-x:auto;border:1px solid #e5e5e5;border-radius:12px;scrollbar-width:thin;">
+       <div id="trackingTableScroll" style="overflow-x:auto;border:1px solid #e5e5e5;border-radius:12px;scrollbar-width:thin;">
 
         <table style="
           width:100%;
@@ -2301,23 +2297,43 @@ const filteredOrders = trackingStatusFilter === "همه"
       </div>
     </div>
   `;
-  const topScroll = document.getElementById("trackingTopScroll");
-  const topScrollInner = document.getElementById("trackingTopScrollInner");
-  const tableScroll = document.getElementById("trackingTableScroll");
 
-  if(topScroll && topScrollInner && tableScroll){
+   const tableScroll = document.getElementById("trackingTableScroll");
 
-    topScrollInner.style.width = tableScroll.scrollWidth + "px";
+  if(tableScroll){
 
-    topScroll.onscroll = function(){
-      tableScroll.scrollLeft = topScroll.scrollLeft;
+    let isDown = false;
+    let startX = 0;
+    let scrollLeft = 0;
+
+    tableScroll.onmousedown = function(e){
+      isDown = true;
+      startX = e.pageX;
+      scrollLeft = tableScroll.scrollLeft;
+      tableScroll.style.cursor = "grabbing";
+      e.preventDefault();
     };
 
-    tableScroll.onscroll = function(){
-      topScroll.scrollLeft = tableScroll.scrollLeft;
+    tableScroll.onmousemove = function(e){
+      if(!isDown) return;
+      const x = e.pageX;
+      tableScroll.scrollLeft = scrollLeft - (x - startX);
     };
+
+    tableScroll.onmouseup = function(){
+      isDown = false;
+      tableScroll.style.cursor = "grab";
+    };
+
+    tableScroll.onmouseleave = function(){
+      isDown = false;
+      tableScroll.style.cursor = "grab";
+    };
+
+    tableScroll.style.cursor = "grab";
+    tableScroll.style.touchAction = "pan-y";
   }
- 
+   
 }
 
  
