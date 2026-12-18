@@ -592,6 +592,18 @@ onclick="openTrackingPage()" hidden>پیگیری سفارش‌ها</button>
      <button class="btn light" type="button" id="clearCartButton">خالی کردن سبد</button>
     </div>
 
+    <div class="cart-payment-actions">
+  <button
+    class="btn"
+    type="button"
+    id="createPaymentButton"
+    hidden
+    disabled
+  >
+    پرداخت اقلام انتخاب‌شده
+  </button>
+</div>
+
     <div class="cart-hint" id="cartStatusHint">
      مبالغ تقریبی و بر اساس قیمت گروهی نمایش داده می‌شوند. ثبت درخواست به معنی خرید قطعی یا پرداخت نیست؛ پس از تکمیل حدنصاب، برای اعلام قیمت نهایی و مراحل بعدی با شما تماس می‌گیریم.
     </div>
@@ -1045,6 +1057,7 @@ function renderFavorites(){
 // سبد هر حساب جداگانه نگهداری می‌شود؛ هنگام خروج فقط از صفحه پنهان می‌شود.
 const CART_STORAGE_PREFIX = "hamkharid_cart_v1_";
 let cart = {};
+ let selectedPaymentItemCodes = new Set();
 
 function getCartStorageKey(user){
   const mobile = String(user && user.mobile || "").replace(/\\D/g, "");
@@ -1413,150 +1426,372 @@ function closeCartModal(){
 });
  
 function renderCart(){
+
   const host = document.getElementById("cartItems");
   const footer = document.getElementById("cartFooter");
   const countHost = document.getElementById("cartCount");
+
+  const checkoutButton = document.getElementById("checkoutCartButton");
+  const clearButton = document.getElementById("clearCartButton");
+  const paymentButton = document.getElementById("createPaymentButton");
+
   if(!host || !footer) return;
 
   if(!currentUser){
     cart = {};
+    selectedPaymentItemCodes.clear();
+
     host.className = "cart-empty";
     host.textContent = "برای مشاهده سبد خرید اختصاصی خود، وارد حساب هم‌خرید شوید.";
+
     footer.hidden = true;
+
     if(countHost) countHost.textContent = "۰";
+    if(paymentButton) paymentButton.hidden = true;
+
     return;
   }
 
   const entries = Object.entries(cart)
-    .map(([id,qty]) => ({product:products.find(p => String(p.id) === String(id)), id, qty:Math.max(0,parseInt(qty,10)||0)}))
+    .map(([id,qty]) => ({
+      product: products.find(p => String(p.id) === String(id)),
+      id,
+      qty: Math.max(0,parseInt(qty,10)||0)
+    }))
     .filter(item => item.qty > 0);
 
-  const count = entries.reduce((sum,item)=>sum+item.qty,0);
-  if(countHost) countHost.textContent = count.toLocaleString("fa-IR");
+  const count = entries.reduce((sum,item) => sum + item.qty,0);
+
+  if(countHost){
+    countHost.textContent = count.toLocaleString("fa-IR");
+  }
 
   if(!entries.length){
+
     host.className = "cart-empty";
     host.textContent = "سبد خرید شما خالی است. از بخش محصولات، کالاهای موردنظرتان را اضافه کنید.";
-    footer.hidden = true;
 
-    const checkoutButton = document.getElementById("checkoutCartButton");
-    const clearButton = document.getElementById("clearCartButton");
+    footer.hidden = true;
+    selectedPaymentItemCodes.clear();
 
     if(checkoutButton) checkoutButton.hidden = true;
     if(clearButton) clearButton.hidden = true;
+    if(paymentButton) paymentButton.hidden = true;
 
     return;
-}
+  }
 
   host.className = "cart-list";
+
   let total = 0;
- const currentOrderItems = (trackingOrdersData?.active || [])
-  .filter(order =>
-    order.orderCode === currentCartOrderCode
-  );
+  let selectedTotal = 0;
+  let hasPaidCartItems = false;
+  let hasUnpaidCartItems = false;
+  const validPaymentCodes = new Set();
 
-const cartProductIds = Object.keys(cart);
+  const currentOrderItems = (trackingOrdersData?.active || [])
+    .filter(order =>
+      String(order.orderCode) === String(currentCartOrderCode) &&
+      order.status !== "لغو شده"
+    );
 
-const hasPaidCartItems = cartProductIds.some(id =>
-  currentOrderItems.some(order =>
-    String(order.productId) === String(id) &&
-    (
-      order.paymentStatus === "پرداخت شده" ||
-      Boolean(order.paidAt)
-    )
-  )
-);
-
-const hasUnpaidCartItems = cartProductIds.some(id =>
-  !currentOrderItems.some(order =>
-    String(order.productId) === String(id) &&
-    (
-      order.paymentStatus === "پرداخت شده" ||
-      Boolean(order.paidAt)
-    )
-  )
-);
- 
   host.innerHTML = entries.map(item => {
-    if(!item.product){
-  return `<div class="cart-row">
-    <div class="cart-row-info">
-      <b>یک کالای غیرفعال یا حذف‌شده</b>
-      <small>این کالا دیگر در فهرست محصولات فعال نیست.</small>
-    </div>
-    ${`<button class="cart-controls remove-cart" type="button" data-cart-action="remove" data-id="${escapeCartText(item.id)}">حذف</button>`}
-  </div>`;
-}
-    const p = item.product;
-   
 
-const paidItem = currentOrderItems.find(order =>
-  String(order.productId) === String(item.id) &&
-  (
-    order.paymentStatus === "پرداخت شده" ||
-    Boolean(order.paidAt)
-  )
-);
+    if(!item.product){
+
+      return `<div class="cart-row">
+        <div class="cart-row-info">
+          <b>یک کالای غیرفعال یا حذف‌شده</b>
+          <small>این کالا دیگر در فهرست محصولات فعال نیست.</small>
+        </div>
+        <button class="cart-controls remove-cart"
+          type="button"
+          data-cart-action="remove"
+          data-id="${escapeCartText(item.id)}">
+          حذف
+        </button>
+      </div>`;
+    }
+
+    const p = item.product;
+
+    const matchingItems = currentOrderItems.filter(order =>
+      String(order.productId) === String(item.id)
+    );
+
+    const orderItem = matchingItems.length === 1
+      ? matchingItems[0]
+      : null;
+
+    const paidItem = orderItem && (
+      orderItem.paymentStatus === "پرداخت شده" ||
+      Boolean(orderItem.paidAt)
+    );
+
+    const unpaidItem = orderItem &&
+      !paidItem &&
+      orderItem.paymentStatus === "پرداخت نشده";
+
     const unitPrice = Math.max(0,Number(p.groupPrice)||0);
     const lineTotal = unitPrice * item.qty;
+
     total += lineTotal;
-    return `<div class="cart-row">
-      <img src="${escapeCartText(p.image)}" alt="${escapeCartText(p.name)}">
-      <div class="cart-row-info">
-        <b>${escapeCartText(p.name)}</b>
-        <small>${formatToman(unitPrice)} برای هر ${escapeCartText(p.unit)}</small>
-        ${paidItem
-  ? `<div class="cart-controls">
-       <span>تعداد: ${item.qty} ${escapeCartText(p.unit)}</span>
-       <strong style="color:#145c45">
-  ${paidItem ? "پرداخت شده" : "در انتظار پرداخت"}
-</strong>
-     </div>`
-  : `<div class="cart-controls">
-       <button type="button" data-cart-action="increase" data-id="${escapeCartText(item.id)}">+</button>
-       <input class="cart-quantity-input" type="number" min="1" step="1" inputmode="numeric" value="${item.qty}" data-cart-action="set-quantity" data-id="${escapeCartText(item.id)}">
-       <span>${escapeCartText(p.unit)}</span>
-       <button type="button" data-cart-action="decrease" data-id="${escapeCartText(item.id)}">−</button>
-       <button class="remove-cart" type="button" data-cart-action="remove" data-id="${escapeCartText(item.id)}">حذف</button>
-     </div>`
-}
-      </div>
-      <div class="cart-line-total">${formatToman(lineTotal)}</div>
-    </div>`;
+
+    if(paidItem){
+      hasPaidCartItems = true;
+    }else{
+      hasUnpaidCartItems = true;
+    }
+
+    let paymentControl = "";
+
+    if(paidItem){
+
+      paymentControl = `
+        <div class="cart-controls">
+          <span>تعداد: ${Number(orderItem.quantity)} ${escapeCartText(p.unit)}</span>
+          <strong style="color:#145c45">پرداخت شده</strong>
+        </div>`;
+
+      selectedPaymentItemCodes.delete(String(orderItem.itemCode));
+
+    }else{
+
+      let paymentNotice = "";
+
+      if(unpaidItem){
+
+        if(Number(orderItem.quantity) === item.qty &&
+           orderItem.itemCode){
+
+          const itemCode = String(orderItem.itemCode);
+
+          validPaymentCodes.add(itemCode);
+
+          const itemPrice = Math.max(0,Number(orderItem.price)||0);
+          selectedTotal += selectedPaymentItemCodes.has(itemCode)
+            ? itemPrice * Number(orderItem.quantity)
+            : 0;
+
+          paymentControl = `
+            <label style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+              <input
+                type="checkbox"
+                data-payment-select="${escapeCartText(itemCode)}"
+                ${selectedPaymentItemCodes.has(itemCode) ? "checked" : ""}
+              >
+              <span>انتخاب برای پرداخت</span>
+            </label>`;
+
+        }else{
+
+          selectedPaymentItemCodes.delete(String(orderItem.itemCode || ""));
+
+          paymentNotice = `
+            <small style="color:#a66a00;display:block;margin-top:8px;">
+              برای پرداخت، ابتدا تغییرات تعداد را با دکمه ثبت درخواست ذخیره کنید.
+            </small>`;
+        }
+
+      }else{
+
+        paymentNotice = `
+          <small style="color:#777;display:block;margin-top:8px;">
+            ابتدا درخواست این کالا را ثبت کنید تا امکان پرداخت آن فراهم شود.
+          </small>`;
+      }
+
+      paymentControl += `
+        <div class="cart-controls">
+          <button type="button"
+            data-cart-action="increase"
+            data-id="${escapeCartText(item.id)}">+</button>
+
+          <input
+            class="cart-quantity-input"
+            type="number"
+            min="1"
+            step="1"
+            inputmode="numeric"
+            value="${item.qty}"
+            data-cart-action="set-quantity"
+            data-id="${escapeCartText(item.id)}">
+
+          <span>${escapeCartText(p.unit)}</span>
+
+          <button type="button"
+            data-cart-action="decrease"
+            data-id="${escapeCartText(item.id)}">−</button>
+
+          <button class="remove-cart"
+            type="button"
+            data-cart-action="remove"
+            data-id="${escapeCartText(item.id)}">حذف</button>
+        </div>
+        ${paymentNotice}`;
+    }
+
+    return `
+      <div class="cart-row">
+        <img src="${escapeCartText(p.image)}"
+          alt="${escapeCartText(p.name)}">
+
+        <div class="cart-row-info">
+          <b>${escapeCartText(p.name)}</b>
+          <small>${formatToman(unitPrice)} برای هر ${escapeCartText(p.unit)}</small>
+          ${paymentControl}
+        </div>
+
+        <div class="cart-line-total">
+          ${formatToman(lineTotal)}
+        </div>
+      </div>`;
   }).join("");
 
-  document.getElementById("cartTotal").textContent = formatToman(total);
- footer.querySelectorAll(".cart-lock-notice").forEach(el => el.remove());
+  // حذف انتخاب‌هایی که دیگر قابل پرداخت نیستند
+  for(const code of selectedPaymentItemCodes){
+    if(!validPaymentCodes.has(code)){
+      selectedPaymentItemCodes.delete(code);
+    }
+  }
 
-if(hasPaidCartItems){
-  const notice = document.createElement("div");
-  notice.className = "cart-lock-notice";
-  notice.style.cssText = "background:#fff3cd;color:#856404;padding:12px;border-radius:10px;margin-top:12px;line-height:1.9;";
-  notice.textContent = "فقط کالاهای پرداخت‌شده قفل هستند و امکان تغییر یا حذف آن‌ها وجود ندارد. سایر کالاهای پرداخت‌نشده همچنان قابل ویرایش هستند.";
-  footer.prepend(notice);
-}
+  // محاسبه مجدد مبلغ انتخاب‌شده
+  selectedTotal = 0;
+
+  for(const code of selectedPaymentItemCodes){
+
+    const selectedItem = currentOrderItems.find(order =>
+      String(order.itemCode) === code &&
+      order.paymentStatus === "پرداخت نشده" &&
+      !order.paidAt
+    );
+
+    if(selectedItem){
+      selectedTotal +=
+        Math.max(0,Number(selectedItem.price)||0) *
+        Math.max(0,Number(selectedItem.quantity)||0);
+    }
+  }
+
+  const cartTotalHost = document.getElementById("cartTotal");
+
+  if(cartTotalHost){
+    cartTotalHost.textContent = formatToman(total);
+  }
+
+  footer.querySelectorAll(".cart-lock-notice").forEach(el => el.remove());
+
+  if(hasPaidCartItems){
+
+    const notice = document.createElement("div");
+
+    notice.className = "cart-lock-notice";
+
+    notice.style.cssText =
+      "background:#fff3cd;color:#856404;padding:12px;border-radius:10px;margin-top:12px;line-height:1.9;";
+
+    notice.textContent =
+      "فقط کالاهای پرداخت‌شده قفل هستند و امکان تغییر یا حذف آن‌ها وجود ندارد. سایر کالاهای پرداخت‌نشده همچنان قابل ویرایش هستند.";
+
+    footer.prepend(notice);
+  }
+
   footer.hidden = false;
 
- const checkoutButton = document.getElementById("checkoutCartButton");
-const clearButton = document.getElementById("clearCartButton");
+  if(checkoutButton){
+    checkoutButton.hidden = !hasUnpaidCartItems;
+  }
 
-if(checkoutButton) checkoutButton.hidden = !hasUnpaidCartItems;
-if(clearButton) clearButton.hidden = hasPaidCartItems;
+  if(clearButton){
+    clearButton.hidden = hasPaidCartItems;
+  }
 
+  // نمایش مبلغ انتخاب‌شده
+  let summary = document.getElementById("cartPaymentSummary");
+
+  if(!summary){
+
+    summary = document.createElement("div");
+    summary.id = "cartPaymentSummary";
+
+    summary.style.cssText =
+      "margin-top:12px;padding:10px;border-radius:10px;background:#f1f7f4;color:#145c45;line-height:2;";
+
+    if(paymentButton){
+      paymentButton.parentNode.insertBefore(summary,paymentButton);
+    }else{
+      footer.appendChild(summary);
+    }
+  }
+
+  summary.textContent =
+    "مبلغ اقلام انتخاب‌شده برای پرداخت: " +
+    formatToman(selectedTotal);
+
+  if(paymentButton){
+
+    paymentButton.hidden = selectedPaymentItemCodes.size === 0;
+    paymentButton.disabled = selectedPaymentItemCodes.size === 0;
+
+    paymentButton.textContent =
+      "پرداخت " +
+      selectedPaymentItemCodes.size.toLocaleString("fa-IR") +
+      " قلم انتخاب‌شده";
+
+    paymentButton.onclick = function(){
+
+      const codes = Array.from(selectedPaymentItemCodes);
+
+      if(!codes.length){
+        alert("ابتدا حداقل یک قلم را برای پرداخت انتخاب کنید.");
+        return;
+      }
+
+      requestPaymentTransaction(codes);
+    };
+  }
+
+  // رویداد چک‌باکس‌های پرداخت
+  host.querySelectorAll("[data-payment-select]").forEach(input => {
+
+    input.addEventListener("change",function(){
+
+      const code = String(this.dataset.paymentSelect);
+
+      if(this.checked){
+        selectedPaymentItemCodes.add(code);
+      }else{
+        selectedPaymentItemCodes.delete(code);
+      }
+
+      renderCart();
+    });
+  });
+
+  // رویداد دکمه‌ها و تعداد کالا
   host.querySelectorAll("[data-cart-action]").forEach(button => {
-    button.addEventListener("click", () => {
+
+    button.addEventListener("click",() => {
+
       const id = button.dataset.id;
       const action = button.dataset.cartAction;
+
       if(action === "increase") changeCartQuantity(id,1);
       if(action === "decrease") changeCartQuantity(id,-1);
       if(action === "remove") removeFromCart(id);
     });
+
     if(button.dataset.cartAction === "set-quantity"){
-      button.addEventListener("change", () => setCartQuantity(button.dataset.id, button.value));
-      button.addEventListener("keydown", event => {
+
+      button.addEventListener("change",() => {
+        setCartQuantity(button.dataset.id,button.value);
+      });
+
+      button.addEventListener("keydown",event => {
+
         if(event.key === "Enter"){
           event.preventDefault();
-          setCartQuantity(button.dataset.id, button.value);
+          setCartQuantity(button.dataset.id,button.value);
           button.blur();
         }
       });
@@ -1722,6 +1957,41 @@ closeTrackingModal();
 
   }
 
+
+else if(data.type === "HAMKHARID_PAYMENT_RESULT"){
+
+  if(data.success && data.data){
+
+    const result = data.data;
+
+    alert(
+      "تراکنش با موفقیت ایجاد شد.\n\n" +
+      "کد تراکنش: " + result.transactionCode + "\n" +
+      "مبلغ: " + formatToman(result.amount) + "\n" +
+      "تعداد اقلام: " + result.itemCount + "\n\n" +
+      "وضعیت: در انتظار پرداخت\n\n" +
+      "این تراکنش هنوز به درگاه بانکی متصل نشده و پرداخت واقعی انجام نشده است."
+    );
+
+    if(authFrameWindow && authFrameOrigin){
+      authFrameWindow.postMessage(
+        {type:"HAMKHARID_GET_ORDERS"},
+        authFrameOrigin
+      );
+    }
+
+  }else{
+
+    alert(
+      "ایجاد تراکنش انجام نشد:\n" +
+      (data.message || "خطای نامشخص")
+    );
+
+  }
+
+}
+
+   
 else if(data.type === "HAMKHARID_CART_RESULT"){
 
   if(data.success && data.cart){
@@ -1893,7 +2163,32 @@ if(!requestAddressFromServer()){
 closeCartModal();
 }
 
+function requestPaymentTransaction(itemCodes){
 
+  if(!currentUser){
+    alert("برای ادامه پرداخت ابتدا وارد حساب کاربری شوید.");
+    openAuthModal();
+    return;
+  }
+
+  if(!Array.isArray(itemCodes) || itemCodes.length === 0){
+    alert("هیچ کالایی برای پرداخت انتخاب نشده است.");
+    return;
+  }
+
+  if(!authFrameWindow || !authFrameOrigin){
+    alert("ارتباط با سامانه حساب کاربری برقرار نیست. صفحه را دوباره بارگذاری کنید.");
+    return;
+  }
+
+  authFrameWindow.postMessage({
+    type: "HAMKHARID_CREATE_PAYMENT",
+    itemCodes: itemCodes
+  }, authFrameOrigin);
+
+  console.log("درخواست ایجاد تراکنش پرداخت ارسال شد.");
+}
+ 
 document.addEventListener("DOMContentLoaded", () => {
   const checkoutButton = document.getElementById("checkoutCartButton");
   const clearButton = document.getElementById("clearCartButton");
