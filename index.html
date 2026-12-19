@@ -1999,6 +1999,226 @@ function checkAdminAccess() {
   );
 }
 
+ 
+function openAdminPaymentPanel() {
+
+  const panel = document.getElementById("adminPaymentPanel");
+
+  if (!panel) return;
+
+  panel.hidden = false;
+
+  panel.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+  loadAdminPaymentReceipts();
+}
+
+
+function closeAdminPaymentPanel() {
+
+  const panel = document.getElementById("adminPaymentPanel");
+
+  if (panel) {
+    panel.hidden = true;
+  }
+
+}
+
+
+function loadAdminPaymentReceipts() {
+
+  const message = document.getElementById("adminPaymentMessage");
+  const list = document.getElementById("adminPaymentReceiptsList");
+
+  if (message) {
+    message.textContent = "در حال دریافت رسیدهای پرداخت...";
+  }
+
+  if (list) {
+    list.innerHTML = "";
+  }
+
+  if (!authFrameWindow || !authFrameOrigin) {
+
+    if (message) {
+      message.textContent = "ارتباط با سامانه ورود برقرار نیست.";
+    }
+
+    return;
+  }
+
+  authFrameWindow.postMessage(
+    { type: "HAMKHARID_ADMIN_GET_RECEIPTS" },
+    authFrameOrigin
+  );
+
+}
+
+
+function escapeAdminHTML(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function(char) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char];
+  });
+}
+
+
+function renderAdminPaymentReceipts(result) {
+
+  const message = document.getElementById("adminPaymentMessage");
+  const list = document.getElementById("adminPaymentReceiptsList");
+
+  if (!message || !list) return;
+
+  if (!result || !result.success) {
+    message.textContent =
+      result && result.message
+        ? result.message
+        : "دریافت رسیدها ناموفق بود.";
+    return;
+  }
+
+  const receipts = Array.isArray(result.receipts)
+    ? result.receipts
+    : [];
+
+  list.innerHTML = "";
+
+  if (receipts.length === 0) {
+    message.textContent = "در حال حاضر رسید پرداختی در انتظار بررسی نیست.";
+    return;
+  }
+
+  message.textContent = receipts.length + " رسید در انتظار بررسی است.";
+
+  receipts.forEach(function(receipt) {
+
+    const card = document.createElement("div");
+
+    card.style.cssText =
+      "border:1px solid #ddd;border-radius:12px;padding:15px;margin:12px 0;background:#fafafa;";
+
+    const dateText = receipt.uploadDate
+      ? new Date(receipt.uploadDate).toLocaleString("fa-IR")
+      : "-";
+
+    card.innerHTML = `
+      <div style="font-weight:bold;color:#145c45;margin-bottom:12px">
+        رسید: ${escapeAdminHTML(receipt.receiptCode)}
+      </div>
+
+      <div>شماره تراکنش: ${escapeAdminHTML(receipt.transactionCode)}</div>
+      <div>شماره سفارش: ${escapeAdminHTML(receipt.orderCode)}</div>
+      <div>موبایل مشتری: ${escapeAdminHTML(receipt.mobile)}</div>
+      <div>مبلغ: ${escapeAdminHTML(Number(receipt.amount).toLocaleString("fa-IR"))} تومان</div>
+      <div>تاریخ ثبت: ${escapeAdminHTML(dateText)}</div>
+
+      <div style="margin-top:12px">
+        <a
+          href="${escapeAdminHTML(receipt.fileUrl)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="color:#145c45;font-weight:bold">
+          مشاهده فایل رسید
+        </a>
+      </div>
+    `;
+
+    
+    const actions = document.createElement("div");
+
+    actions.style.cssText =
+      "display:flex;gap:10px;flex-wrap:wrap;margin-top:15px;";
+
+    const confirmButton = document.createElement("button");
+    confirmButton.type = "button";
+    confirmButton.className = "btn";
+    confirmButton.textContent = "تأیید پرداخت";
+
+    confirmButton.onclick = function() {
+      adminConfirmReceipt(receipt.receiptCode);
+    };
+
+    const rejectButton = document.createElement("button");
+    rejectButton.type = "button";
+    rejectButton.className = "account-btn";
+    rejectButton.textContent = "رد رسید";
+
+    rejectButton.onclick = function() {
+      adminRejectReceipt(receipt.receiptCode);
+    };
+
+    actions.appendChild(confirmButton);
+    actions.appendChild(rejectButton);
+
+    card.appendChild(actions);
+
+    list.appendChild(card);
+
+
+  });
+
+}
+
+
+function adminConfirmReceipt(receiptCode) {
+
+  const bankTrackingCode = prompt("کد پیگیری واریز بانکی را وارد کنید:");
+
+  if (!bankTrackingCode || !bankTrackingCode.trim()) {
+    alert("ثبت کد پیگیری بانکی الزامی است.");
+    return;
+  }
+
+  const adminNote = prompt("توضیحات مدیر (اختیاری):") || "";
+
+  if (!confirm("آیا از تأیید این پرداخت و ثبت نهایی آن مطمئن هستید؟")) {
+    return;
+  }
+
+  authFrameWindow.postMessage({
+    type: "HAMKHARID_ADMIN_CONFIRM_PAYMENT",
+    receiptCode: receiptCode,
+    bankTrackingCode: bankTrackingCode.trim(),
+    adminNote: adminNote.trim()
+  }, authFrameOrigin);
+
+  document.getElementById("adminPaymentMessage").textContent =
+    "در حال ثبت تأیید پرداخت...";
+}
+
+
+function adminRejectReceipt(receiptCode) {
+
+  const adminNote = prompt("دلیل رد رسید را وارد کنید:");
+
+  if (!adminNote || !adminNote.trim()) {
+    alert("برای رد رسید، ثبت دلیل الزامی است.");
+    return;
+  }
+
+  if (!confirm("آیا از رد این رسید مطمئن هستید؟")) {
+    return;
+  }
+
+  authFrameWindow.postMessage({
+    type: "HAMKHARID_ADMIN_REJECT_RECEIPT",
+    receiptCode: receiptCode,
+    adminNote: adminNote.trim()
+  }, authFrameOrigin);
+
+  document.getElementById("adminPaymentMessage").textContent =
+    "در حال ثبت رد رسید...";
+}
+ 
 
 // نگهداری اطلاعات تراکنش و حساب بانکی برای نمایش به کاربر
 let currentPaymentTransaction = null;
@@ -2077,10 +2297,23 @@ trackingPageRequested = false;
   authFrameOrigin
 );
      requestAddressFromServer();
-}else{
-  cart = {};
-  renderCart();
-}
+ }else{
+   cart = {};
+
+   const adminButton = document.getElementById("adminPaymentButton");
+   if (adminButton) adminButton.hidden = true;
+
+   const adminPanel = document.getElementById("adminPaymentPanel");
+   if (adminPanel) adminPanel.hidden = true;
+
+   const adminList = document.getElementById("adminPaymentReceiptsList");
+   if (adminList) adminList.innerHTML = "";
+
+   const adminMessage = document.getElementById("adminPaymentMessage");
+   if (adminMessage) adminMessage.textContent = "";
+
+   renderCart();
+ }
 
   }else if(data.type === "HAMKHARID_LOGOUT_DONE"){
   currentUser = null;
@@ -2101,7 +2334,17 @@ closeTrackingModal();
 
   updateAuthUI();
 
-  document.getElementById("adminPaymentButton").hidden = true;
+  const adminButton = document.getElementById("adminPaymentButton");
+  if (adminButton) adminButton.hidden = true;
+
+  const adminPanel = document.getElementById("adminPaymentPanel");
+  if (adminPanel) adminPanel.hidden = true;
+
+  const adminList = document.getElementById("adminPaymentReceiptsList");
+  if (adminList) adminList.innerHTML = "";
+
+  const adminMessage = document.getElementById("adminPaymentMessage");
+  if (adminMessage) adminMessage.textContent = "";
 
   renderCart();
 
@@ -2242,6 +2485,70 @@ else if (data.type === "HAMKHARID_UPLOAD_RECEIPT_RESULT") {
 
   }
 }
+
+ 
+else if (data.type === "HAMKHARID_ADMIN_CONFIRM_RESULT") {
+
+  const message = document.getElementById("adminPaymentMessage");
+
+  if (data.success) {
+
+    if (message) {
+      message.textContent =
+        "پرداخت با موفقیت تأیید شد و سفارش به‌روزرسانی شد.";
+      message.style.color = "#145c45";
+    }
+
+    loadAdminPaymentReceipts();
+
+    if (authFrameWindow && authFrameOrigin) {
+      authFrameWindow.postMessage(
+        { type: "HAMKHARID_GET_ORDERS" },
+        authFrameOrigin
+      );
+    }
+
+  } else {
+
+    if (message) {
+      message.textContent =
+        "تأیید پرداخت ناموفق بود: " +
+        (data.message || "خطای نامشخص");
+      message.style.color = "red";
+    }
+
+  }
+
+}
+
+
+else if (data.type === "HAMKHARID_ADMIN_REJECT_RESULT") {
+
+  const message = document.getElementById("adminPaymentMessage");
+
+  if (data.success) {
+
+    if (message) {
+      message.textContent =
+        "رسید با موفقیت رد شد. مشتری می‌تواند رسید جدید ارسال کند.";
+      message.style.color = "#145c45";
+    }
+
+    loadAdminPaymentReceipts();
+
+  } else {
+
+    if (message) {
+      message.textContent =
+        "رد رسید ناموفق بود: " +
+        (data.message || "خطای نامشخص");
+      message.style.color = "red";
+    }
+
+  }
+
+}
+
  
 else if(data.type === "HAMKHARID_CART_RESULT"){
 
@@ -2296,12 +2603,22 @@ else if(data.type === "HAMKHARID_ADDRESS_RESULT"){
 }
 
  
+
 else if (data.type === "HAMKHARID_ADMIN_RECEIPTS_RESULT") {
 
   const adminButton = document.getElementById("adminPaymentButton");
 
   if (adminButton) {
     adminButton.hidden = !(data.success && currentUser);
+  }
+
+  const panel = document.getElementById("adminPaymentPanel");
+
+  if (panel && !panel.hidden) {
+    renderAdminPaymentReceipts(data.data || {
+      success: false,
+      message: data.message
+    });
   }
 
 }
@@ -3316,4 +3633,52 @@ if (receiptFileInput && receiptUploadButton) {
 }
  
 </script>
+
+
+<section id="adminPaymentPanel" hidden
+  style="
+    max-width:900px;
+    margin:30px auto;
+    padding:20px;
+    background:#fff;
+    border:1px solid #ddd;
+    border-radius:14px;
+    direction:rtl;
+    text-align:right;
+  ">
+
+  <h2 style="color:#145c45;margin-top:0">
+    مدیریت رسیدهای پرداخت
+  </h2>
+
+  <p style="color:#666">
+    رسیدهای بانکی مشتریان را بررسی و وضعیت پرداخت را مشخص کنید.
+  </p>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+
+    <button type="button"
+      onclick="loadAdminPaymentReceipts()"
+      class="btn">
+      بروزرسانی رسیدها
+    </button>
+
+    <button type="button"
+      onclick="closeAdminPaymentPanel()"
+      class="account-btn">
+      بستن پنل
+    </button>
+
+  </div>
+
+  <div id="adminPaymentMessage"
+    style="margin:12px 0;color:#666">
+  </div>
+
+  <div id="adminPaymentReceiptsList">
+  </div>
+
+</section>
+
+ 
 </body></html>
