@@ -2237,6 +2237,22 @@ function adminRejectReceipt(receiptCode) {
   document.getElementById("adminPaymentMessage").textContent =
     "در حال ثبت رد رسید...";
 }
+
+ function isAuthFrameSource(source, frameWindow){
+  if(source === frameWindow) return true;
+
+  try{
+    for(let i = 0; i < frameWindow.frames.length; i++){
+      if(isAuthFrameSource(source, frameWindow.frames[i])){
+        return true;
+      }
+    }
+  }catch(error){
+    return false;
+  }
+
+  return false;
+}
  
 // نگهداری اطلاعات تراکنش و حساب بانکی برای نمایش به کاربر
 let currentPaymentTransaction = null;
@@ -2258,14 +2274,7 @@ window.addEventListener("message", function(event){
   if(!frame || !trustedOrigin) return;
 
 // فقط پیام‌های iframe واقعی ورود پذیرفته شوند
-if(event.source !== frame.contentWindow){
-  console.warn("AUTH SOURCE MISMATCH:", {
-    expectedFrame: frame.contentWindow,
-    receivedSource: event.source,
-    messageType: event.data?.type
-  });
-  return;
-}
+if(!isAuthFrameSource(event.source, frame.contentWindow)) return;
 
   const data = event.data || {};
 
