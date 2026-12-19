@@ -494,6 +494,12 @@ body.cart-modal-open {
   <div class="account-area"><span class="account-name" id="accountName" hidden></span>
 <button class="account-btn" type="button" id="trackingButton"
 onclick="openTrackingPage()" hidden>پیگیری سفارش‌ها</button>
+   <button class="account-btn" type="button"
+id="adminPaymentButton"
+onclick="openAdminPaymentPanel()"
+hidden>
+مدیریت پرداخت‌ها
+</button>
    <button class="account-btn" type="button" id="accountLoginButton" onclick="openOrderForm()">ورود / ثبت‌نام</button>
    <button class="account-btn logout" type="button" id="accountLogoutButton" onclick="logoutAccount()" hidden>خروج</button>
    <button class="btn" type="button" id="cartHeaderButton" onclick="openCartModal()">
@@ -1977,6 +1983,22 @@ function openOrderForm(){
   openAuthModal();
 }
 
+function checkAdminAccess() {
+
+  const adminButton = document.getElementById("adminPaymentButton");
+
+  if (adminButton) {
+    adminButton.hidden = true;
+  }
+
+  if (!currentUser || !authFrameWindow || !authFrameOrigin) return;
+
+  authFrameWindow.postMessage(
+    { type: "HAMKHARID_ADMIN_GET_RECEIPTS" },
+    authFrameOrigin
+  );
+}
+
 
 // نگهداری اطلاعات تراکنش و حساب بانکی برای نمایش به کاربر
 let currentPaymentTransaction = null;
@@ -1992,8 +2014,8 @@ window.addEventListener("message", function(event){
 
   if(!frame || !trustedOrigin) return;
 
-  // فقط پیام‌های همان قاب ورود پذیرفته شوند
- 
+// فقط پیام‌های iframe واقعی ورود پذیرفته شوند
+if(event.source !== frame.contentWindow) return;
 
   const data = event.data || {};
 
@@ -2025,7 +2047,8 @@ window.addEventListener("message", function(event){
   if(trackingMessage) trackingMessage.textContent = "";
 
   currentUser = data.user;
-  updateAuthUI();
+updateAuthUI();
+checkAdminAccess();
   requestCartFromServer();
    cartLocked = null;
    currentCartOrderCode = "";
@@ -2040,6 +2063,10 @@ trackingPageRequested = false;
 
     currentUser = data.loggedIn && data.user ? data.user : null;
     updateAuthUI();
+
+    if(currentUser){
+      checkAdminAccess();
+    }
     if(currentUser){
   requestCartFromServer();
      cartLocked = null;
@@ -2073,7 +2100,11 @@ closeTrackingModal();
   if(trackingMessage) trackingMessage.textContent = "";
 
   updateAuthUI();
+
+  document.getElementById("adminPaymentButton").hidden = true;
+
   renderCart();
+
 }else if(data.type === "HAMKHARID_ORDERS_RESULT"){
 
     if(typeof handleTrackingResult === "function"){
@@ -2263,6 +2294,18 @@ else if(data.type === "HAMKHARID_ADDRESS_RESULT"){
   }
 
 }
+
+ 
+else if (data.type === "HAMKHARID_ADMIN_RECEIPTS_RESULT") {
+
+  const adminButton = document.getElementById("adminPaymentButton");
+
+  if (adminButton) {
+    adminButton.hidden = !(data.success && currentUser);
+  }
+
+}
+
 
  else if(data.type === "HAMKHARID_ADDRESS_SAVED"){
 
