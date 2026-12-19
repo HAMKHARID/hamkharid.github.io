@@ -610,6 +610,25 @@ hidden>
   </button>
 </div>
 
+<!-- فهرست تراکنش‌های باز کاربر -->
+<div id="openPaymentTransactions"
+     hidden
+     style="margin-top:20px;padding:18px;border:1px solid #dce8df;border-radius:14px;background:#fff;">
+
+  <h3>تراکنش‌های پرداخت‌نشده شما</h3>
+
+  <p style="font-size:13px;color:#666;">
+    برای ادامه پرداخت، یکی از تراکنش‌های زیر را انتخاب کنید.
+  </p>
+
+  <div id="openPaymentTransactionsList"></div>
+
+  <p id="openPaymentTransactionsMessage"
+     style="font-size:13px;margin-top:12px;">
+  </p>
+
+</div>
+    
 <!-- بخش اطلاعات واریز و بارگذاری رسید -->
 <div id="paymentDetails" hidden
      style="margin-top:20px;padding:18px;border:1px solid #dce8df;border-radius:14px;background:#f8fcf9;">
@@ -2296,6 +2315,12 @@ trackingPageRequested = false;
   {type:"HAMKHARID_GET_ORDERS"},
   authFrameOrigin
 );
+
+authFrameWindow.postMessage(
+  {type:"HAMKHARID_GET_OPEN_PAYMENT_TRANSACTIONS"},
+  authFrameOrigin
+);
+     
      requestAddressFromServer();
  }else{
    cart = {};
@@ -2388,6 +2413,11 @@ else if(data.type === "HAMKHARID_PAYMENT_RESULT"){
         authFrameOrigin
       );
 
+     authFrameWindow.postMessage(
+  {type:"HAMKHARID_GET_OPEN_PAYMENT_TRANSACTIONS"},
+  authFrameOrigin
+);
+
     }
 
   }else{
@@ -2401,6 +2431,169 @@ else if(data.type === "HAMKHARID_PAYMENT_RESULT"){
 
 }
 
+// =====================================
+// دریافت و نمایش تراکنش‌های باز کاربر
+// =====================================
+else if (data.type === "HAMKHARID_OPEN_PAYMENT_TRANSACTIONS_RESULT") {
+
+  const container =
+    document.getElementById("openPaymentTransactions");
+
+  const list =
+    document.getElementById("openPaymentTransactionsList");
+
+  const message =
+    document.getElementById("openPaymentTransactionsMessage");
+
+  if (!container || !list || !message) return;
+
+  list.innerHTML = "";
+
+  if (!data.success || !data.data) {
+
+    container.hidden = false;
+
+    message.textContent =
+      data.message || "دریافت تراکنش‌ها ناموفق بود.";
+
+    message.style.color = "red";
+
+    return;
+  }
+
+  const transactions =
+    Array.isArray(data.data.transactions)
+      ? data.data.transactions
+      : [];
+
+  container.hidden = false;
+
+  if (transactions.length === 0) {
+
+    message.textContent =
+      "در حال حاضر تراکنش پرداخت‌نشده‌ای ندارید.";
+
+    message.style.color = "#666";
+
+    return;
+  }
+
+  message.textContent =
+    "برای ادامه پرداخت، یکی از تراکنش‌ها را انتخاب کنید.";
+
+  message.style.color = "#444";
+
+  transactions.forEach(function(transaction) {
+
+    const card = document.createElement("div");
+
+    card.style.cssText =
+      "border:1px solid #dce8df;" +
+      "border-radius:12px;" +
+      "padding:14px;" +
+      "margin-top:12px;" +
+      "background:#fff;";
+
+    const title = document.createElement("strong");
+
+    title.textContent =
+      "تراکنش " + transaction.transactionCode;
+
+    const details = document.createElement("p");
+
+    details.style.cssText =
+      "font-size:13px;color:#555;line-height:2;";
+
+    details.textContent =
+      "مبلغ: " +
+      formatToman(transaction.amount) +
+      " تومان | تعداد اقلام: " +
+      transaction.itemCount +
+      " | وضعیت: " +
+      transaction.status;
+
+    const receiptStatus = document.createElement("p");
+
+    receiptStatus.style.cssText =
+      "font-size:13px;";
+
+    if (transaction.receiptStatus === "رد شد") {
+
+      receiptStatus.textContent =
+        "رسید قبلی رد شده است؛ می‌توانید رسید جدید ارسال کنید.";
+
+      receiptStatus.style.color = "#b45309";
+
+    } else if (transaction.status === "در حال بررسی") {
+
+      receiptStatus.textContent =
+        "رسید دریافت شده و در انتظار بررسی مدیریت است.";
+
+      receiptStatus.style.color = "#666";
+
+    } else {
+
+      receiptStatus.textContent =
+        "هنوز رسید پرداختی برای این تراکنش ثبت نشده است.";
+
+      receiptStatus.style.color = "#666";
+    }
+
+    const selectButton = document.createElement("button");
+
+    selectButton.type = "button";
+    selectButton.className = "btn";
+    selectButton.textContent = "انتخاب و ادامه پرداخت";
+
+    selectButton.addEventListener("click", function() {
+
+      currentPaymentTransaction = transaction;
+      currentPaymentBankInfo = null;
+
+      selectedReceiptFile = null;
+      receiptIsUploading = false;
+
+      if (receiptFileInput) {
+        receiptFileInput.value = "";
+        receiptFileInput.disabled =
+          !transaction.canUploadReceipt;
+      }
+
+      if (receiptUploadButton) {
+        receiptUploadButton.disabled = true;
+      }
+
+      showReceiptMessage(
+        transaction.canUploadReceipt
+          ? (
+              transaction.receiptStatus === "رد شد"
+                ? "رسید قبلی رد شده است؛ رسید جدید را انتخاب کنید."
+                : "برای این تراکنش رسید پرداخت انتخاب کنید."
+            )
+          : "رسید این تراکنش در انتظار بررسی مدیریت است.",
+        transaction.canUploadReceipt ? "#145c45" : "#666"
+      );
+
+      document.getElementById("paymentDetails").hidden = true;
+
+      authFrameWindow.postMessage(
+        { type: "HAMKHARID_GET_BANK_INFO" },
+        authFrameOrigin
+      );
+
+    });
+
+    card.appendChild(title);
+    card.appendChild(details);
+    card.appendChild(receiptStatus);
+    card.appendChild(selectButton);
+
+    list.appendChild(card);
+
+  });
+
+}
+ 
 // دریافت و نمایش اطلاعات حساب بانکی
 else if(data.type === "HAMKHARID_BANK_INFO_RESULT"){
 
