@@ -2258,7 +2258,14 @@ window.addEventListener("message", function(event){
   if(!frame || !trustedOrigin) return;
 
 // فقط پیام‌های iframe واقعی ورود پذیرفته شوند
-if(event.source !== frame.contentWindow) return;
+if(event.source !== frame.contentWindow){
+  console.warn("AUTH SOURCE MISMATCH:", {
+    expectedFrame: frame.contentWindow,
+    receivedSource: event.source,
+    messageType: event.data?.type
+  });
+  return;
+}
 
   const data = event.data || {};
 
