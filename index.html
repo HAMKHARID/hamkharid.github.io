@@ -2301,6 +2301,9 @@ trackingPageRequested = false;
 
     currentUser = data.loggedIn && data.user ? data.user : null;
     updateAuthUI();
+   if(currentUser){
+  closeAuthModal();
+}
 
     if(currentUser){
       checkAdminAccess();
