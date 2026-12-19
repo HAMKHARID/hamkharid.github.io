@@ -2260,12 +2260,7 @@ let currentPaymentBankInfo = null;
  
 window.addEventListener("message", function(event){
   const frame = document.getElementById("authFrame");
- console.log("AUTH MESSAGE RECEIVED:", {
-  origin: event.origin,
-  sourceMatchesFrame: event.source === frame?.contentWindow,
-  messageType: event.data?.type
-});
-
+ 
   const trustedOrigin =
     event.origin === "https://script.google.com" ||
     event.origin === "https://script.googleusercontent.com" ||
