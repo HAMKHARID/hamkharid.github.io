@@ -2193,6 +2193,78 @@ function loadAdminPaymentReceipts() {
 
 }
 
+function loadAdminCampaignProducts() {
+
+  const message = document.getElementById("adminCampaignMessage");
+  const select = document.getElementById("adminCampaignProduct");
+
+  if (message) message.textContent = "در حال دریافت فهرست محصولات...";
+  if (select) {
+    select.innerHTML = '<option value="">در حال بارگذاری...</option>';
+  }
+
+  if (!currentUser || !authFrameWindow || !authFrameOrigin) {
+    if (message) {
+      message.textContent = "ابتدا وارد حساب مدیر شوید یا ارتباط با سامانه ورود را بررسی کنید.";
+    }
+    return;
+  }
+
+  authFrameWindow.postMessage(
+    { type: "HAMKHARID_ADMIN_GET_CAMPAIGN_PRODUCTS" },
+    authFrameOrigin
+  );
+
+}
+
+
+function submitAdminCampaign(event) {
+
+  event.preventDefault();
+
+  const message = document.getElementById("adminCampaignMessage");
+
+  if (!currentUser || !authFrameWindow || !authFrameOrigin) {
+    if (message) message.textContent = "ارتباط با سامانه مدیریت برقرار نیست.";
+    return false;
+  }
+
+  const campaign = {
+    productId: document.getElementById("adminCampaignProduct").value,
+    name: document.getElementById("adminCampaignName").value.trim(),
+    marketPrice: document.getElementById("adminCampaignMarketPrice").value,
+    groupPrice: document.getElementById("adminCampaignGroupPrice").value,
+    target: document.getElementById("adminCampaignTarget").value,
+    endDate: document.getElementById("adminCampaignEndDate").value,
+    description: document.getElementById("adminCampaignDescription").value.trim()
+  };
+
+  if (!campaign.productId || !campaign.name ||
+      !campaign.marketPrice || !campaign.groupPrice ||
+      !campaign.target || !campaign.endDate) {
+
+    if (message) message.textContent = "لطفاً همه فیلدهای ضروری را تکمیل کنید.";
+    return false;
+  }
+
+  if (Number(campaign.groupPrice) >= Number(campaign.marketPrice)) {
+    if (message) message.textContent = "قیمت هم‌خرید باید کمتر از قیمت بازار باشد.";
+    return false;
+  }
+
+  if (message) message.textContent = "در حال ارسال اطلاعات کمپین...";
+
+  authFrameWindow.postMessage(
+    {
+      type: "HAMKHARID_ADMIN_CREATE_CAMPAIGN",
+      campaign: campaign
+    },
+    authFrameOrigin
+  );
+
+  return false;
+}
+ 
 
 function escapeAdminHTML(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function(char) {
@@ -2971,6 +3043,76 @@ else if(data.type === "HAMKHARID_CART_SAVED"){
   }
 
 } 
+
+else if (data.type === "HAMKHARID_ADMIN_CAMPAIGN_PRODUCTS_RESULT") {
+
+  const message = document.getElementById("adminCampaignMessage");
+  const select = document.getElementById("adminCampaignProduct");
+
+  if (!data.success) {
+    if (message) {
+      message.textContent = data.message || "دریافت فهرست محصولات ناموفق بود.";
+    }
+    return;
+  }
+
+  const result = data.data || {};
+  const products = result.products || data.products || [];
+
+  if (select) {
+    select.innerHTML = "";
+
+    const firstOption = document.createElement("option");
+    firstOption.value = "";
+    firstOption.textContent = "انتخاب محصول";
+    select.appendChild(firstOption);
+
+    products.forEach(product => {
+      const option = document.createElement("option");
+      option.value = product.productId;
+      option.textContent =
+        product.name + (product.brand ? " - " + product.brand : "");
+
+      option.disabled = !product.availableForNewCampaign;
+
+      select.appendChild(option);
+    });
+  }
+
+  if (message) {
+    message.textContent = products.length
+      ? "فهرست محصولات دریافت شد."
+      : "محصولی برای نمایش پیدا نشد.";
+  }
+
+}
+
+else if (data.type === "HAMKHARID_ADMIN_CREATE_CAMPAIGN_RESULT") {
+
+  const message = document.getElementById("adminCampaignMessage");
+  const result = data.data || {};
+
+  if (data.success && result.success !== false) {
+
+    if (message) {
+      message.textContent =
+        result.message || "کمپین با شناسه " +
+        (result.campaignId || "") + " ایجاد شد.";
+    }
+
+    const form = document.getElementById("adminCampaignForm");
+    if (form) form.reset();
+
+  } else {
+
+    if (message) {
+      message.textContent =
+        result.message || data.message || "ایجاد کمپین ناموفق بود.";
+    }
+
+  }
+
+}
  
 });
 
@@ -3820,6 +3962,76 @@ if (receiptFileInput && receiptUploadButton) {
 
   <div id="adminPaymentReceiptsList">
   </div>
+
+ <hr style="margin:30px 0;border:0;border-top:1px solid #ddd">
+
+<div id="adminCampaignSection">
+
+  <h2 style="color:#145c45">
+    مدیریت کمپین‌ها
+  </h2>
+
+  <p style="color:#666">
+    ایجاد کمپین جدید برای محصولات موجود در سایت
+  </p>
+
+  <button type="button"
+    class="btn"
+    onclick="loadAdminCampaignProducts()">
+    دریافت فهرست محصولات
+  </button>
+
+  <div id="adminCampaignMessage"
+    style="margin:12px 0;color:#666">
+  </div>
+
+  <form id="adminCampaignForm"
+    onsubmit="return submitAdminCampaign(event)">
+
+    <label>انتخاب محصول</label>
+    <select id="adminCampaignProduct"
+      required
+      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+      <option value="">ابتدا فهرست محصولات را دریافت کنید</option>
+    </select>
+
+    <label>نام کمپین</label>
+    <input id="adminCampaignName"
+      type="text" required
+      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+    <label>قیمت بازار (تومان)</label>
+    <input id="adminCampaignMarketPrice"
+      type="number" min="1" step="1" required
+      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+    <label>قیمت هم‌خرید (تومان)</label>
+    <input id="adminCampaignGroupPrice"
+      type="number" min="1" step="1" required
+      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+    <label>حدنصاب تعداد</label>
+    <input id="adminCampaignTarget"
+      type="number" min="1" step="1" required
+      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+    <label>تاریخ پایان کمپین</label>
+    <input id="adminCampaignEndDate"
+      type="date" required
+      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+    <label>توضیحات</label>
+    <textarea id="adminCampaignDescription"
+      rows="3"
+      style="display:block;width:100%;padding:12px;margin:8px 0 16px"></textarea>
+
+    <button type="submit" class="btn">
+      ایجاد کمپین
+    </button>
+
+  </form>
+
+</div>
 
 </section>
 
