@@ -498,7 +498,7 @@ onclick="openTrackingPage()" hidden>پیگیری سفارش‌ها</button>
 id="adminPaymentButton"
 onclick="openAdminPaymentPanel()"
 hidden>
-مدیریت پرداخت‌ها
+پنل مدیریت
 </button>
    <button class="account-btn" type="button" id="accountLoginButton" onclick="openOrderForm()">ورود / ثبت‌نام</button>
    <button class="account-btn logout" type="button" id="accountLogoutButton" onclick="logoutAccount()" hidden>خروج</button>
@@ -2130,7 +2130,7 @@ function checkAdminAccess() {
   if (!currentUser || !authFrameWindow || !authFrameOrigin) return;
 
   authFrameWindow.postMessage(
-    { type: "HAMKHARID_ADMIN_GET_RECEIPTS" },
+    { type: "HAMKHARID_ADMIN_CHECK_ACCESS" },
     authFrameOrigin
   );
 }
@@ -3004,7 +3004,23 @@ else if(data.type === "HAMKHARID_ADDRESS_RESULT"){
 
 }
 
- 
+ else if (data.type === "HAMKHARID_ADMIN_ACCESS_RESULT") {
+
+  const adminButton =
+    document.getElementById("adminPaymentButton");
+
+  if (adminButton) {
+    adminButton.hidden = !(data.success && currentUser);
+  }
+
+  if (!data.success) {
+    console.log(
+      "دسترسی پنل مدیریت تأیید نشد:",
+      data.message || ""
+    );
+  }
+
+}
 
 else if (data.type === "HAMKHARID_ADMIN_RECEIPTS_RESULT") {
 
@@ -3933,8 +3949,8 @@ if (receiptFileInput && receiptUploadButton) {
   ">
 
   <h2 style="color:#145c45;margin-top:0">
-    مدیریت رسیدهای پرداخت
-  </h2>
+  پنل مدیریت هم‌خرید
+</h2>
 
   <p style="color:#666">
     رسیدهای بانکی مشتریان را بررسی و وضعیت پرداخت را مشخص کنید.
