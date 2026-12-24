@@ -2135,12 +2135,73 @@ function checkAdminAccess() {
   );
 }
 
- 
-function openAdminPaymentPanel() {
+// نمایش صفحه اصلی داشبورد مدیریت
+function showAdminDashboard() {
+
+  const sections = [
+    "adminDashboardHome",
+    "adminCampaignSection",
+    "adminPaymentsSection"
+  ];
+
+  sections.forEach(function(id) {
+    const element = document.getElementById(id);
+    if (element) element.hidden = id !== "adminDashboardHome";
+  });
+
+}
+
+
+// نمایش بخش انتخاب‌شده مدیریت
+function showAdminSection(section) {
+
+  const home = document.getElementById("adminDashboardHome");
+  const campaigns = document.getElementById("adminCampaignSection");
+  const payments = document.getElementById("adminPaymentsSection");
+
+  if (home) home.hidden = true;
+  if (campaigns) campaigns.hidden = true;
+  if (payments) payments.hidden = true;
+
+  if (section === "campaigns" && campaigns) {
+    campaigns.hidden = false;
+  }
+
+  else if (section === "payments" && payments) {
+    payments.hidden = false;
+    loadAdminPaymentReceipts();
+  }
+
+  else if (section === "products" || section === "orders") {
+    alert("این بخش هنوز آماده نشده است.");
+    showAdminDashboard();
+    return;
+  }
 
   const panel = document.getElementById("adminPaymentPanel");
 
+  if (panel) {
+    panel.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+} 
+ 
+function openAdminPaymentPanel() {
+
+  const panel =
+    document.getElementById("adminPaymentPanel");
+
   if (!panel) return;
+
+  if (!currentUser) {
+    alert("ابتدا وارد حساب مدیر شوید.");
+    return;
+  }
+
+  showAdminDashboard();
 
   panel.hidden = false;
 
@@ -2149,7 +2210,6 @@ function openAdminPaymentPanel() {
     block: "start"
   });
 
-  loadAdminPaymentReceipts();
 }
 
 
@@ -3024,15 +3084,10 @@ else if(data.type === "HAMKHARID_ADDRESS_RESULT"){
 
 else if (data.type === "HAMKHARID_ADMIN_RECEIPTS_RESULT") {
 
-  const adminButton = document.getElementById("adminPaymentButton");
+  const paymentsSection =
+    document.getElementById("adminPaymentsSection");
 
-  if (adminButton) {
-    adminButton.hidden = !(data.success && currentUser);
-  }
-
-  const panel = document.getElementById("adminPaymentPanel");
-
-  if (panel && !panel.hidden) {
+  if (paymentsSection && !paymentsSection.hidden) {
     renderAdminPaymentReceipts(data.data || {
       success: false,
       message: data.message
@@ -3936,9 +3991,10 @@ if (receiptFileInput && receiptUploadButton) {
 </script>
 
 
+
 <section id="adminPaymentPanel" hidden
   style="
-    max-width:900px;
+    max-width:1000px;
     margin:30px auto;
     padding:20px;
     background:#fff;
@@ -3949,14 +4005,164 @@ if (receiptFileInput && receiptUploadButton) {
   ">
 
   <h2 style="color:#145c45;margin-top:0">
-  پنل مدیریت هم‌خرید
-</h2>
+    پنل مدیریت هم‌خرید
+  </h2>
 
   <p style="color:#666">
-    رسیدهای بانکی مشتریان را بررسی و وضعیت پرداخت را مشخص کنید.
+    مدیریت بخش‌های مختلف سامانه هم‌خرید
   </p>
 
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+  <!-- صفحه اصلی داشبورد -->
+  <div id="adminDashboardHome">
+
+    <div style="
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+      gap:15px;
+      margin:25px 0;
+    ">
+
+      <button type="button" class="btn"
+        onclick="showAdminSection('campaigns')"
+        style="padding:22px">
+        مدیریت کمپین‌ها
+      </button>
+
+      <button type="button" class="btn"
+        onclick="showAdminSection('payments')"
+        style="padding:22px">
+        مدیریت پرداخت‌ها
+      </button>
+
+      <button type="button" class="btn"
+        onclick="showAdminSection('products')"
+        style="padding:22px"
+        disabled>
+        مدیریت محصولات
+      </button>
+
+      <button type="button" class="btn"
+        onclick="showAdminSection('orders')"
+        style="padding:22px"
+        disabled>
+        مدیریت سفارش‌ها
+      </button>
+
+      <button type="button" class="btn"
+        style="padding:22px"
+        disabled>
+        مدیریت مشتریان
+      </button>
+
+      <button type="button" class="btn"
+        style="padding:22px"
+        disabled>
+        مدیریت نمایندگان
+      </button>
+
+      <button type="button" class="btn"
+        style="padding:22px"
+        disabled>
+        گزارش‌ها و آمار
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- مدیریت کمپین‌ها -->
+  <div id="adminCampaignSection" hidden>
+
+    <button type="button" class="account-btn"
+      onclick="showAdminDashboard()">
+      بازگشت به داشبورد
+    </button>
+
+    <hr style="margin:20px 0;border:0;border-top:1px solid #ddd">
+
+    <h2 style="color:#145c45">
+      مدیریت کمپین‌ها
+    </h2>
+
+    <p style="color:#666">
+      ایجاد کمپین جدید برای محصولات موجود در سایت
+    </p>
+
+    <button type="button"
+      class="btn"
+      onclick="loadAdminCampaignProducts()">
+      دریافت فهرست محصولات
+    </button>
+
+    <div id="adminCampaignMessage"
+      style="margin:12px 0;color:#666">
+    </div>
+
+    <form id="adminCampaignForm"
+      onsubmit="return submitAdminCampaign(event)">
+
+      <label>انتخاب محصول</label>
+      <select id="adminCampaignProduct"
+        required
+        style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+        <option value="">ابتدا فهرست محصولات را دریافت کنید</option>
+      </select>
+
+      <label>نام کمپین</label>
+      <input id="adminCampaignName"
+        type="text" required
+        style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>قیمت بازار (تومان)</label>
+      <input id="adminCampaignMarketPrice"
+        type="number" min="1" step="1" required
+        style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>قیمت هم‌خرید (تومان)</label>
+      <input id="adminCampaignGroupPrice"
+        type="number" min="1" step="1" required
+        style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>حدنصاب تعداد</label>
+      <input id="adminCampaignTarget"
+        type="number" min="1" step="1" required
+        style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>تاریخ پایان کمپین</label>
+      <input id="adminCampaignEndDate"
+        type="date" required
+        style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>توضیحات</label>
+      <textarea id="adminCampaignDescription"
+        rows="3"
+        style="display:block;width:100%;padding:12px;margin:8px 0 16px"></textarea>
+
+      <button type="submit" class="btn">
+        ایجاد کمپین
+      </button>
+
+    </form>
+
+  </div>
+
+  <!-- مدیریت پرداخت‌ها -->
+  <div id="adminPaymentsSection" hidden>
+
+    <button type="button" class="account-btn"
+      onclick="showAdminDashboard()">
+      بازگشت به داشبورد
+    </button>
+
+    <hr style="margin:20px 0;border:0;border-top:1px solid #ddd">
+
+    <h2 style="color:#145c45">
+      مدیریت پرداخت‌ها
+    </h2>
+
+    <p style="color:#666">
+      بررسی رسیدهای بانکی مشتریان و تعیین وضعیت پرداخت
+    </p>
 
     <button type="button"
       onclick="loadAdminPaymentReceipts()"
@@ -3964,92 +4170,25 @@ if (receiptFileInput && receiptUploadButton) {
       بروزرسانی رسیدها
     </button>
 
-    <button type="button"
-      onclick="closeAdminPaymentPanel()"
-      class="account-btn">
-      بستن پنل
-    </button>
+    <div id="adminPaymentMessage"
+      style="margin:12px 0;color:#666">
+    </div>
+
+    <div id="adminPaymentReceiptsList">
+    </div>
 
   </div>
 
-  <div id="adminPaymentMessage"
-    style="margin:12px 0;color:#666">
-  </div>
-
-  <div id="adminPaymentReceiptsList">
-  </div>
-
- <hr style="margin:30px 0;border:0;border-top:1px solid #ddd">
-
-<div id="adminCampaignSection">
-
-  <h2 style="color:#145c45">
-    مدیریت کمپین‌ها
-  </h2>
-
-  <p style="color:#666">
-    ایجاد کمپین جدید برای محصولات موجود در سایت
-  </p>
+  <hr style="margin:30px 0;border:0;border-top:1px solid #ddd">
 
   <button type="button"
-    class="btn"
-    onclick="loadAdminCampaignProducts()">
-    دریافت فهرست محصولات
+    onclick="closeAdminPaymentPanel()"
+    class="account-btn">
+    بستن پنل مدیریت
   </button>
 
-  <div id="adminCampaignMessage"
-    style="margin:12px 0;color:#666">
-  </div>
-
-  <form id="adminCampaignForm"
-    onsubmit="return submitAdminCampaign(event)">
-
-    <label>انتخاب محصول</label>
-    <select id="adminCampaignProduct"
-      required
-      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
-      <option value="">ابتدا فهرست محصولات را دریافت کنید</option>
-    </select>
-
-    <label>نام کمپین</label>
-    <input id="adminCampaignName"
-      type="text" required
-      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
-
-    <label>قیمت بازار (تومان)</label>
-    <input id="adminCampaignMarketPrice"
-      type="number" min="1" step="1" required
-      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
-
-    <label>قیمت هم‌خرید (تومان)</label>
-    <input id="adminCampaignGroupPrice"
-      type="number" min="1" step="1" required
-      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
-
-    <label>حدنصاب تعداد</label>
-    <input id="adminCampaignTarget"
-      type="number" min="1" step="1" required
-      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
-
-    <label>تاریخ پایان کمپین</label>
-    <input id="adminCampaignEndDate"
-      type="date" required
-      style="display:block;width:100%;padding:12px;margin:8px 0 16px">
-
-    <label>توضیحات</label>
-    <textarea id="adminCampaignDescription"
-      rows="3"
-      style="display:block;width:100%;padding:12px;margin:8px 0 16px"></textarea>
-
-    <button type="submit" class="btn">
-      ایجاد کمپین
-    </button>
-
-  </form>
-
-</div>
-
 </section>
+
 
  
 </body></html>
