@@ -2136,43 +2136,55 @@ function checkAdminAccess() {
 }
 
 // نمایش صفحه اصلی داشبورد مدیریت
+
 function showAdminDashboard() {
 
   const sections = [
     "adminDashboardHome",
     "adminCampaignSection",
-    "adminPaymentsSection"
+    "adminPaymentsSection",
+    "adminProductsSection"
   ];
 
   sections.forEach(function(id) {
     const element = document.getElementById(id);
-    if (element) element.hidden = id !== "adminDashboardHome";
+    if (element) {
+      element.hidden = id !== "adminDashboardHome";
+    }
   });
 
 }
 
 
-// نمایش بخش انتخاب‌شده مدیریت
 function showAdminSection(section) {
 
-  const home = document.getElementById("adminDashboardHome");
-  const campaigns = document.getElementById("adminCampaignSection");
-  const payments = document.getElementById("adminPaymentsSection");
+  const sections = {
+    dashboard: "adminDashboardHome",
+    campaigns: "adminCampaignSection",
+    payments: "adminPaymentsSection",
+    products: "adminProductsSection"
+  };
 
-  if (home) home.hidden = true;
-  if (campaigns) campaigns.hidden = true;
-  if (payments) payments.hidden = true;
+  Object.values(sections).forEach(function(id) {
+    const element = document.getElementById(id);
+    if (element) element.hidden = true;
+  });
 
-  if (section === "campaigns" && campaigns) {
-    campaigns.hidden = false;
+  if (section === "campaigns") {
+    document.getElementById("adminCampaignSection").hidden = false;
   }
 
-  else if (section === "payments" && payments) {
-    payments.hidden = false;
+  else if (section === "payments") {
+    document.getElementById("adminPaymentsSection").hidden = false;
     loadAdminPaymentReceipts();
   }
 
-  else if (section === "products" || section === "orders") {
+  else if (section === "products") {
+    document.getElementById("adminProductsSection").hidden = false;
+    loadAdminProducts();
+  }
+
+  else if (section === "orders") {
     alert("این بخش هنوز آماده نشده است.");
     showAdminDashboard();
     return;
@@ -2187,7 +2199,8 @@ function showAdminSection(section) {
     });
   }
 
-} 
+}
+
  
 function openAdminPaymentPanel() {
 
@@ -2277,7 +2290,205 @@ function loadAdminCampaignProducts() {
 
 }
 
+// دریافت فهرست محصولات
+function loadAdminProducts() {
+  const message = document.getElementById("adminProductMessage");
+  const list = document.getElementById("adminProductsList");
 
+  if (message) message.textContent = "در حال دریافت محصولات...";
+  if (list) list.innerHTML = "";
+
+  if (!authFrameWindow || !authFrameOrigin) {
+    if (message) message.textContent = "ارتباط با سامانه برقرار نیست.";
+    return;
+  }
+
+  authFrameWindow.postMessage({
+    type: "HAMKHARID_ADMIN_GET_PRODUCTS"
+  }, authFrameOrigin);
+}
+
+
+// ثبت محصول جدید یا ویرایش محصول
+function submitAdminProduct(event) {
+  event.preventDefault();
+
+  const id = document.getElementById("adminProductId").value.trim();
+
+  const product = {
+    id: id,
+    name: document.getElementById("adminProductName").value.trim(),
+    brand: document.getElementById("adminProductBrand").value.trim(),
+    image: document.getElementById("adminProductImage").value.trim(),
+    unit: document.getElementById("adminProductUnit").value.trim()
+  };
+
+  const message = document.getElementById("adminProductMessage");
+
+  if (!product.name || !product.unit) {
+    message.textContent = "نام کالا و واحد کالا الزامی است.";
+    return false;
+  }
+
+  message.textContent = "در حال ذخیره اطلاعات...";
+
+  authFrameWindow.postMessage({
+    type: id
+      ? "HAMKHARID_ADMIN_UPDATE_PRODUCT"
+      : "HAMKHARID_ADMIN_ADD_PRODUCT",
+    product: product
+  }, authFrameOrigin);
+
+  return false;
+}
+
+
+// پاک کردن فرم و آماده‌سازی برای محصول جدید
+function resetAdminProductForm() {
+  document.getElementById("adminProductForm").reset();
+  document.getElementById("adminProductId").value = "";
+  document.getElementById("adminProductFormTitle").textContent =
+    "افزودن محصول جدید";
+}
+
+
+// قرار دادن اطلاعات محصول در فرم ویرایش
+function editAdminProduct(encodedId) {
+  const id = decodeURIComponent(encodedId);
+  const products = window.adminProductsData || [];
+  const product = products.find(item => String(item.id) === id);
+
+  if (!product) return;
+
+  document.getElementById("adminProductId").value = product.id;
+  document.getElementById("adminProductName").value = product.name || "";
+  document.getElementById("adminProductBrand").value = product.brand || "";
+  document.getElementById("adminProductImage").value = product.image || "";
+  document.getElementById("adminProductUnit").value = product.unit || "";
+
+  document.getElementById("adminProductFormTitle").textContent =
+    "ویرایش محصول";
+
+  document.getElementById("adminProductForm").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+
+// نمایش فهرست محصولات
+function renderAdminProducts(products) {
+  const list = document.getElementById("adminProductsList");
+  const message = document.getElementById("adminProductMessage");
+
+  window.adminProductsData = Array.isArray(products) ? products : [];
+
+  if (!list) return;
+
+  if (!products || products.length === 0) {
+    list.innerHTML = "<p>هنوز محصولی ثبت نشده است.</p>";
+    return;
+  }
+
+  list.innerHTML = products.map(product => {
+    const id = String(product.id || "");
+    const encodedId = encodeURIComponent(id);
+    const active = String(product.status || "") === "فعال";
+
+    return `
+      <div style="
+        border:1px solid #ddd;
+        border-radius:10px;
+        padding:14px;
+        margin:12px 0;
+        background:#fff;
+      ">
+        <div style="font-weight:bold;color:#145c45;margin-bottom:8px">
+          ${escapeAdminHTML(product.name)}
+        </div>
+
+        <div>شناسه: ${escapeAdminHTML(id)}</div>
+        <div>برند: ${escapeAdminHTML(product.brand || "-")}</div>
+        <div>واحد: ${escapeAdminHTML(product.unit || "-")}</div>
+        <div>وضعیت: ${active ? "فعال" : "غیرفعال"}</div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button"
+            class="account-btn"
+            onclick="editAdminProduct('${encodedId}')">
+            ویرایش
+          </button>
+
+          <button type="button"
+            class="account-btn"
+            onclick="changeAdminProductStatus('${encodedId}', '${active ? "غیرفعال" : "فعال"}')">
+            ${active ? "غیرفعال کردن" : "فعال کردن"}
+          </button>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label>ترتیب نمایش:</label>
+          <input
+            id="adminProductSort_${encodedId}"
+            type="number"
+            min="1"
+            value="${Number(product.sort) || 1}"
+            style="width:80px;padding:7px"
+          >
+          <button type="button"
+            class="account-btn"
+            onclick="saveAdminProductOrder('${encodedId}')">
+            ذخیره ترتیب
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  if (message) {
+    message.textContent = "فهرست محصولات دریافت شد.";
+  }
+}
+
+
+// تغییر وضعیت فعال یا غیرفعال محصول
+function changeAdminProductStatus(encodedId, status) {
+  const id = decodeURIComponent(encodedId);
+
+  if (!confirm("وضعیت این محصول تغییر کند؟")) return;
+
+  document.getElementById("adminProductMessage").textContent =
+    "در حال تغییر وضعیت محصول...";
+
+  authFrameWindow.postMessage({
+    type: "HAMKHARID_ADMIN_SET_PRODUCT_STATUS",
+    productId: id,
+    status: status
+  }, authFrameOrigin);
+}
+
+
+// ذخیره ترتیب نمایش محصول
+function saveAdminProductOrder(encodedId) {
+  const id = decodeURIComponent(encodedId);
+  const input = document.getElementById("adminProductSort_" + encodedId);
+  const sortOrder = Number(input.value);
+
+  if (!Number.isInteger(sortOrder) || sortOrder < 1) {
+    alert("ترتیب نمایش باید عدد صحیح و بزرگ‌تر از صفر باشد.");
+    return;
+  }
+
+  document.getElementById("adminProductMessage").textContent =
+    "در حال ذخیره ترتیب نمایش...";
+
+  authFrameWindow.postMessage({
+    type: "HAMKHARID_ADMIN_SET_PRODUCT_ORDER",
+    productId: id,
+    sortOrder: sortOrder
+  }, authFrameOrigin);
+}
+ 
 function submitAdminCampaign(event) {
 
   event.preventDefault();
@@ -2521,6 +2732,80 @@ window.addEventListener("message", function(event){
 if(!isAuthFrameSource(event.source, frame.contentWindow)) return;
 
   const data = event.data || {};
+
+ // دریافت فهرست محصولات
+if (data.type === "HAMKHARID_ADMIN_PRODUCTS_RESULT") {
+
+  if (data.success) {
+    const result = data.data || {};
+    const products = result.products || [];
+
+    renderAdminProducts(products);
+  } else {
+    document.getElementById("adminProductMessage").textContent =
+      data.message || "دریافت محصولات ناموفق بود.";
+  }
+
+  return;
+}
+
+
+// نتیجه افزودن محصول
+if (data.type === "HAMKHARID_ADMIN_ADD_PRODUCT_RESULT") {
+
+  document.getElementById("adminProductMessage").textContent =
+    data.message || (data.success ? "محصول با موفقیت ثبت شد." : "ثبت محصول ناموفق بود.");
+
+  if (data.success) {
+    resetAdminProductForm();
+    loadAdminProducts();
+  }
+
+  return;
+}
+
+
+// نتیجه ویرایش محصول
+if (data.type === "HAMKHARID_ADMIN_UPDATE_PRODUCT_RESULT") {
+
+  document.getElementById("adminProductMessage").textContent =
+    data.message || (data.success ? "محصول با موفقیت ویرایش شد." : "ویرایش محصول ناموفق بود.");
+
+  if (data.success) {
+    resetAdminProductForm();
+    loadAdminProducts();
+  }
+
+  return;
+}
+
+
+// نتیجه تغییر وضعیت محصول
+if (data.type === "HAMKHARID_ADMIN_PRODUCT_STATUS_RESULT") {
+
+  document.getElementById("adminProductMessage").textContent =
+    data.message || (data.success ? "وضعیت محصول تغییر کرد." : "تغییر وضعیت ناموفق بود.");
+
+  if (data.success) {
+    loadAdminProducts();
+  }
+
+  return;
+}
+
+
+// نتیجه تغییر ترتیب نمایش محصول
+if (data.type === "HAMKHARID_ADMIN_PRODUCT_ORDER_RESULT") {
+
+  document.getElementById("adminProductMessage").textContent =
+    data.message || (data.success ? "ترتیب نمایش ذخیره شد." : "ذخیره ترتیب ناموفق بود.");
+
+  if (data.success) {
+    loadAdminProducts();
+  }
+
+  return;
+}
 
   if(!data || typeof data.type !== "string" ||
      !data.type.startsWith("HAMKHARID_")) return;
@@ -4037,7 +4322,7 @@ if (receiptFileInput && receiptUploadButton) {
       <button type="button" class="btn"
         onclick="showAdminSection('products')"
         style="padding:22px"
-        disabled>
+        >
         مدیریت محصولات
       </button>
 
@@ -4145,6 +4430,75 @@ if (receiptFileInput && receiptUploadButton) {
     </form>
 
   </div>
+
+ 
+<!-- مدیریت محصولات -->
+<div id="adminProductsSection" hidden>
+
+  <button type="button" class="account-btn"
+    onclick="showAdminDashboard()">
+    بازگشت به داشبورد
+  </button>
+
+  <hr style="margin:20px 0;border:0;border-top:1px solid #ddd">
+
+  <h2 style="color:#145c45">مدیریت محصولات</h2>
+
+  <p style="color:#666">
+    افزودن، ویرایش و مدیریت وضعیت محصولات هم‌خرید
+  </p>
+
+  <button type="button" class="btn"
+    onclick="loadAdminProducts()">
+    دریافت فهرست محصولات
+  </button>
+
+  <div id="adminProductMessage"
+    style="margin:15px 0;color:#666"></div>
+
+  <form id="adminProductForm"
+    onsubmit="return submitAdminProduct(event)"
+    style="border:1px solid #ddd;padding:16px;border-radius:12px;margin:20px 0">
+
+    <h3 id="adminProductFormTitle">افزودن محصول جدید</h3>
+
+    <input type="hidden" id="adminProductId">
+
+    <label>نام کالا</label>
+    <input id="adminProductName" type="text" required
+      style="display:block;width:100%;padding:12px;margin:8px 0 15px">
+
+    <label>برند</label>
+    <input id="adminProductBrand" type="text"
+      style="display:block;width:100%;padding:12px;margin:8px 0 15px">
+
+    <label>مسیر عکس محصول</label>
+    <input id="adminProductImage" type="text"
+      placeholder="./images/example.jpg"
+      style="display:block;width:100%;padding:12px;margin:8px 0 15px">
+
+    <label>واحد کالا</label>
+    <input id="adminProductUnit" type="text" required
+      placeholder="کیلوگرم، عدد، قوطی و ..."
+      style="display:block;width:100%;padding:12px;margin:8px 0 15px">
+
+    <button type="submit" class="btn">
+      ذخیره محصول
+    </button>
+
+    <button type="button" class="account-btn"
+      onclick="resetAdminProductForm()">
+      انصراف / محصول جدید
+    </button>
+
+  </form>
+
+  <h3>فهرست محصولات</h3>
+
+  <div id="adminProductsList"></div>
+
+</div>
+
 
   <!-- مدیریت پرداخت‌ها -->
   <div id="adminPaymentsSection" hidden>
