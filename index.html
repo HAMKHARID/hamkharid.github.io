@@ -2419,7 +2419,7 @@ function renderAdminProducts(products) {
             border-radius:10px;
             padding:5px;
           "
-          onerror="this.style.display='none'"
+          onerror="console.error('خطای نمایش تصویر محصول:', this.src); this.style.display='none'"
         >`
       : `<div style="
           width:85px;
