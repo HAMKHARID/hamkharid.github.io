@@ -2829,18 +2829,20 @@ if (event.data.type === "HAMKHARID_ADMIN_UPLOAD_PRODUCT_IMAGE_RESULT") {
 
   if (event.data.success && event.data.data && event.data.data.url) {
 
-    imageField.value = event.data.data.url;
-    preview.src = event.data.data.url;
-    previewBox.style.display = "block";
+  imageField.value = event.data.data.url;
 
-    message.textContent = "تصویر با موفقیت آپلود شد.";
-   console.log("آدرس تصویر ذخیره‌شده:", imageField.value);
+  preview.src = event.data.data.url;
+  previewBox.style.display = "block";
 
-  } else {
+  preview.style.display = "block";
 
-    message.textContent = event.data.message || "آپلود تصویر ناموفق بود.";
+  message.textContent = "تصویر با موفقیت آپلود شد.";
 
-  }
+} else {
+
+  message.textContent = event.data.message || "آپلود تصویر ناموفق بود.";
+
+}
 
   return;
 }
