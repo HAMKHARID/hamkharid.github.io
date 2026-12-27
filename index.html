@@ -962,14 +962,20 @@ async function loadStats(){
     brand: normalizeText(row[6]),
     image: normalizeText(row[7]),
     activeStatus: normalizeText(row[8]),
-    status: normalizeText(row[11]) || "در حال جمع‌آوری درخواست",
+    status: normalizeText(row[11]),
     endDate: normalizeText(row[12]),
     buyers: parseNumber(row[13]),
     sort: parseNumber(row[9]),
     id: normalizeText(row[10]),
     unit: normalizeText(row[14]) || defaultProductUnit(row[10])
    }))
-   .filter(p => p.id && p.name && normalizeStatus(p.activeStatus) !== "غیرفعال")
+   .filter(p =>
+  p.id &&
+  p.name &&
+  normalizeStatus(p.activeStatus) === "فعال" &&
+  ["در حال جمع‌آوری درخواست", "تمدیدشده", "فعال"]
+    .includes(normalizeStatus(p.status))
+)
    .sort((a,b) => (a.sort || 9999) - (b.sort || 9999));
 
   products.splice(0, products.length, ...newProducts);
