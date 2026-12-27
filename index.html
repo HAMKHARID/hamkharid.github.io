@@ -941,6 +941,7 @@ function defaultProductUnit(id){
 }
 
 async function loadStats(){
+ console.log("شروع اجرای loadStats");
  const host = document.getElementById("productCards");
  try{
   const response = await fetch(CSV_URL + "&refresh=" + Date.now(), {cache:"no-store"});
