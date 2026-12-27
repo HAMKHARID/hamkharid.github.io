@@ -945,8 +945,10 @@ async function loadStats(){
  const host = document.getElementById("productCards");
  try{
   const response = await fetch(CSV_URL + "&refresh=" + Date.now(), {cache:"no-store"});
+  console.log("وضعیت پاسخ CSV:", response.status, response.ok);
   if(!response.ok) throw new Error("دریافت اطلاعات از گوگل‌شیت ناموفق بود (" + response.status + ")");
   const csvText = await response.text();
+  console.log("طول اطلاعات CSV:", csvText.length, csvText.slice(0, 200));
   if(!csvText || /<html[\s>]/i.test(csvText.slice(0,500))) {
    throw new Error("به‌جای فایل CSV، صفحه وب دریافت شد. انتشار برگه آمار را بررسی کنید.");
   }
