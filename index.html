@@ -953,6 +953,8 @@ async function loadStats(){
    throw new Error("به‌جای فایل CSV، صفحه وب دریافت شد. انتشار برگه آمار را بررسی کنید.");
   }
   const rows = parseCSV(csvText);
+  console.log("تعداد ردیف‌های CSV:", rows.length, "نمونه ردیف:", rows[1]);
+  console.log("وضعیت سرستون‌ها و ردیف اول بررسی شد");
   if(rows.length < 2) throw new Error("در خروجی گوگل‌شیت، ردیف محصولی پیدا نشد.");
 
   const newProducts = rows.slice(1)
