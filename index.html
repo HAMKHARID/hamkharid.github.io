@@ -941,22 +941,50 @@ function defaultProductUnit(id){
 }
 
 async function loadStats(){
- console.log("شروع اجرای loadStats");
+ 
  const host = document.getElementById("productCards");
  try{
   const response = await fetch(CSV_URL + "&refresh=" + Date.now(), {cache:"no-store"});
-  console.log("وضعیت پاسخ CSV:", response.status, response.ok);
+ 
   if(!response.ok) throw new Error("دریافت اطلاعات از گوگل‌شیت ناموفق بود (" + response.status + ")");
   const csvText = await response.text();
-  console.log("طول اطلاعات CSV:", csvText.length, csvText.slice(0, 200));
+  
   if(!csvText || /<html[\s>]/i.test(csvText.slice(0,500))) {
    throw new Error("به‌جای فایل CSV، صفحه وب دریافت شد. انتشار برگه آمار را بررسی کنید.");
   }
   const rows = parseCSV(csvText);
-  console.log("تعداد ردیف‌های CSV:", rows.length, "نمونه ردیف:", rows[1]);
-  console.log("وضعیت سرستون‌ها و ردیف اول بررسی شد");
+  
+  
   if(rows.length < 2) throw new Error("در خروجی گوگل‌شیت، ردیف محصولی پیدا نشد.");
+rows.slice(1).forEach(row => {
+  if (
+    normalizeText(row[0]).includes("شکر") ||
+    normalizeText(row[0]).includes("آزمایشی دوم")
+  ) {
+    console.log("بررسی وضعیت محصول:", {
+      name: row[0],
+      activeStatus: row[8],
+      campaignStatus: row[11],
+      productId: row[10],
+      campaignId: row[15]
+    });
+  }
+});
 
+rows.slice(1).forEach(row => {
+  const name = normalizeText(row[0]);
+
+  if (name.includes("شکر") || name.includes("آزمایشی دوم")) {
+    console.log("وضعیت واقعی در CSV:", {
+      name: row[0],
+      activeStatus: row[8],
+      campaignStatus: row[11],
+      productId: row[10],
+      campaignId: row[15]
+    });
+  }
+});
+  
   const newProducts = rows.slice(1)
    .map(row => ({
     name: normalizeText(row[0]),
@@ -974,20 +1002,19 @@ async function loadStats(){
     id: normalizeText(row[10]),
     unit: normalizeText(row[14]) || defaultProductUnit(row[10])
    }))
-   .filter(p => {
-  console.log("بررسی فیلتر محصول:", p.name, {
-    id: p.id,
-    activeStatus: p.activeStatus,
-    normalizedActive: normalizeStatus(p.activeStatus),
-    status: p.status,
-    normalizedStatus: normalizeStatus(p.status)
-  });
-
-  return p.id && p.name;
-})
+ .filter(p =>
+  p.id &&
+  p.name &&
+  normalizeStatus(p.activeStatus) === "فعال" &&
+  [
+    "درحالجمعآوریدرخواست",
+    "تمدیدشده",
+    "فعال"
+  ].includes(normalizeStatus(p.status))
+)
    .sort((a,b) => (a.sort || 9999) - (b.sort || 9999));
-  console.log("تعداد محصولات پس از فیلتر:", newProducts.length);
-console.table(newProducts);
+  
+
 
   products.splice(0, products.length, ...newProducts);
   render();
