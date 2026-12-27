@@ -980,6 +980,8 @@ async function loadStats(){
     .includes(normalizeStatus(p.status))
 )
    .sort((a,b) => (a.sort || 9999) - (b.sort || 9999));
+  console.log("تعداد محصولات پس از فیلتر:", newProducts.length);
+console.table(newProducts);
 
   products.splice(0, products.length, ...newProducts);
   render();
