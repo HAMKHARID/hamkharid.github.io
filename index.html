@@ -2296,6 +2296,139 @@ function loadAdminCampaignProducts() {
 
 }
 
+ 
+function loadAdminCampaigns() {
+
+  const message = document.getElementById("adminCampaignMessage");
+  const list = document.getElementById("adminCampaignList");
+
+  if (message) message.textContent = "در حال دریافت فهرست کمپین‌ها...";
+  if (list) list.textContent = "در حال بارگذاری...";
+
+  if (!currentUser || !authFrameWindow || !authFrameOrigin) {
+    if (message) message.textContent = "ابتدا وارد حساب مدیر شوید.";
+    return;
+  }
+
+  authFrameWindow.postMessage(
+    { type: "HAMKHARID_ADMIN_GET_CAMPAIGNS" },
+    authFrameOrigin
+  );
+
+}
+
+ 
+function renderAdminCampaigns(campaigns) {
+
+  const list = document.getElementById("adminCampaignList");
+  if (!list) return;
+
+  list.innerHTML = "";
+
+  if (!campaigns.length) {
+    list.textContent = "کمپینی برای نمایش وجود ندارد.";
+    return;
+  }
+
+  campaigns.forEach(campaign => {
+
+    const card = document.createElement("div");
+
+    card.style.cssText =
+      "border:1px solid #ddd;border-radius:12px;padding:15px;margin:12px 0;background:#fff";
+
+    const title = document.createElement("h4");
+    title.textContent = campaign.name;
+    title.style.color = "#145c45";
+
+    const details = document.createElement("p");
+    details.style.lineHeight = "2";
+
+    details.textContent =
+      "محصول: " + campaign.productName +
+      " | شناسه: " + campaign.campaignId +
+      " | قیمت بازار: " + Number(campaign.marketPrice).toLocaleString("fa-IR") +
+      " | قیمت هم‌خرید: " + Number(campaign.groupPrice).toLocaleString("fa-IR") +
+      " | حدنصاب: " + campaign.target +
+      " | سفارش: " + campaign.ordered +
+      " | پایان: " + (campaign.endDate || "نامشخص") +
+      " | وضعیت: " + campaign.status;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn";
+    button.textContent = "ویرایش کمپین";
+    button.disabled = !campaign.canEdit;
+
+    button.addEventListener("click", function() {
+      editAdminCampaign(campaign.campaignId);
+    });
+
+    card.appendChild(title);
+    card.appendChild(details);
+    card.appendChild(button);
+
+    list.appendChild(card);
+
+  });
+
+}
+
+
+// بارگذاری اطلاعات کمپین در فرم ویرایش
+function editAdminCampaign(campaignId) {
+
+  const campaigns = window.adminCampaigns || [];
+
+  const campaign = campaigns.find(item =>
+    item.campaignId === campaignId
+  );
+
+  if (!campaign) {
+    alert("کمپین موردنظر پیدا نشد.");
+    return;
+  }
+
+  document.getElementById("adminCampaignId").value =
+    campaign.campaignId;
+
+  const productSelect = document.getElementById("adminCampaignProduct");
+  productSelect.value = campaign.productId;
+  productSelect.disabled = true;
+
+  document.getElementById("adminCampaignName").value =
+    campaign.name;
+
+  document.getElementById("adminCampaignMarketPrice").value =
+    campaign.marketPrice;
+
+  document.getElementById("adminCampaignGroupPrice").value =
+    campaign.groupPrice;
+
+  document.getElementById("adminCampaignTarget").value =
+    campaign.target;
+
+  document.getElementById("adminCampaignEndDate").value =
+    campaign.endDate;
+
+  document.getElementById("adminCampaignDescription").value =
+    campaign.description || "";
+
+  document.getElementById("adminCampaignSubmitButton").textContent =
+    "ذخیره تغییرات کمپین";
+
+  document.getElementById("adminCampaignMessage").textContent =
+    "در حال ویرایش کمپین: " + campaign.name;
+
+  document.getElementById("adminCampaignForm").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+}
+
+
+
 // دریافت فهرست محصولات
 function loadAdminProducts() {
   const message = document.getElementById("adminProductMessage");
@@ -2620,6 +2753,7 @@ function saveAdminProductOrder(encodedId) {
   }, authFrameOrigin);
 }
  
+
 function submitAdminCampaign(event) {
 
   event.preventDefault();
@@ -2631,7 +2765,10 @@ function submitAdminCampaign(event) {
     return false;
   }
 
+  const campaignId = document.getElementById("adminCampaignId").value.trim();
+
   const campaign = {
+    campaignId: campaignId,
     productId: document.getElementById("adminCampaignProduct").value,
     name: document.getElementById("adminCampaignName").value.trim(),
     marketPrice: document.getElementById("adminCampaignMarketPrice").value,
@@ -2641,9 +2778,12 @@ function submitAdminCampaign(event) {
     description: document.getElementById("adminCampaignDescription").value.trim()
   };
 
-  if (!campaign.productId || !campaign.name ||
-      !campaign.marketPrice || !campaign.groupPrice ||
-      !campaign.target || !campaign.endDate) {
+  if (!campaign.name ||
+      !campaign.marketPrice ||
+      !campaign.groupPrice ||
+      !campaign.target ||
+      !campaign.endDate ||
+      (!campaignId && !campaign.productId)) {
 
     if (message) message.textContent = "لطفاً همه فیلدهای ضروری را تکمیل کنید.";
     return false;
@@ -2654,11 +2794,19 @@ function submitAdminCampaign(event) {
     return false;
   }
 
-  if (message) message.textContent = "در حال ارسال اطلاعات کمپین...";
+  const isEditing = Boolean(campaignId);
+
+  if (message) {
+    message.textContent = isEditing
+      ? "در حال ویرایش کمپین..."
+      : "در حال ایجاد کمپین...";
+  }
 
   authFrameWindow.postMessage(
     {
-      type: "HAMKHARID_ADMIN_CREATE_CAMPAIGN",
+      type: isEditing
+        ? "HAMKHARID_ADMIN_UPDATE_CAMPAIGN"
+        : "HAMKHARID_ADMIN_CREATE_CAMPAIGN",
       campaign: campaign
     },
     authFrameOrigin
@@ -2666,6 +2814,7 @@ function submitAdminCampaign(event) {
 
   return false;
 }
+
  
 
 function escapeAdminHTML(value) {
@@ -3601,6 +3750,34 @@ else if (data.type === "HAMKHARID_ADMIN_CAMPAIGN_PRODUCTS_RESULT") {
 
 }
 
+ 
+else if (data.type === "HAMKHARID_ADMIN_CAMPAIGNS_RESULT") {
+
+  const message = document.getElementById("adminCampaignMessage");
+  const list = document.getElementById("adminCampaignList");
+
+  if (!data.success) {
+    if (message) {
+      message.textContent = data.message || "دریافت فهرست کمپین‌ها ناموفق بود.";
+    }
+    return;
+  }
+
+  const result = data.data || {};
+  const campaigns = result.campaigns || [];
+
+  window.adminCampaigns = campaigns;
+
+  if (message) {
+    message.textContent = campaigns.length
+      ? "فهرست کمپین‌ها دریافت شد."
+      : "هنوز کمپینی ثبت نشده است.";
+  }
+
+  renderAdminCampaigns(campaigns);
+}
+
+
 else if (data.type === "HAMKHARID_ADMIN_CREATE_CAMPAIGN_RESULT") {
 
   const message = document.getElementById("adminCampaignMessage");
@@ -3627,6 +3804,41 @@ else if (data.type === "HAMKHARID_ADMIN_CREATE_CAMPAIGN_RESULT") {
   }
 
 }
+
+ 
+else if (data.type === "HAMKHARID_ADMIN_UPDATE_CAMPAIGN_RESULT") {
+
+  const message = document.getElementById("adminCampaignMessage");
+  const result = data.data || {};
+
+  if (data.success && result.success !== false) {
+
+    if (message) {
+      message.textContent =
+        result.message || "کمپین با موفقیت ویرایش شد.";
+    }
+
+    const form = document.getElementById("adminCampaignForm");
+    if (form) form.reset();
+   const productSelect = document.getElementById("adminCampaignProduct");
+if (productSelect) productSelect.disabled = false;
+
+    document.getElementById("adminCampaignId").value = "";
+
+    const button = document.getElementById("adminCampaignSubmitButton");
+    if (button) button.textContent = "ایجاد کمپین";
+
+  } else {
+
+    if (message) {
+      message.textContent =
+        result.message || data.message || "ویرایش کمپین ناموفق بود.";
+    }
+
+  }
+
+}
+
  
 });
 
@@ -4544,6 +4756,8 @@ if (receiptFileInput && receiptUploadButton) {
     <form id="adminCampaignForm"
       onsubmit="return submitAdminCampaign(event)">
 
+     <input type="hidden" id="adminCampaignId" value="">
+
       <label>انتخاب محصول</label>
       <select id="adminCampaignProduct"
         required
@@ -4581,11 +4795,27 @@ if (receiptFileInput && receiptUploadButton) {
         rows="3"
         style="display:block;width:100%;padding:12px;margin:8px 0 16px"></textarea>
 
-      <button type="submit" class="btn">
+      <button type="submit" class="btn" id="adminCampaignSubmitButton">
         ایجاد کمپین
       </button>
 
     </form>
+
+   
+<hr style="margin:30px 0;border:0;border-top:1px solid #ddd">
+
+<h3 style="color:#145c45">فهرست کمپین‌های ثبت‌شده</h3>
+
+<button type="button" class="btn"
+  onclick="loadAdminCampaigns()">
+  دریافت فهرست کمپین‌ها
+</button>
+
+<div id="adminCampaignList"
+  style="margin-top:20px">
+  هنوز فهرست کمپین‌ها دریافت نشده است.
+</div>
+
 
   </div>
 
