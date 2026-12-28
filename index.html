@@ -2482,43 +2482,234 @@ function editAdminCampaign(campaignId) {
 // باز کردن فرم تمدید کمپین
 function openCampaignExtension(campaignId, currentEndDate) {
 
-  const input = document.createElement("input");
+  const old = document.getElementById("campaignExtensionModal");
+  if (old) old.remove();
 
-  input.type = "date";
-  input.style.cssText =
-    "display:block;padding:10px;margin:12px 0;width:100%;max-width:250px";
+  const months = [
+    "فروردین", "اردیبهشت", "خرداد",
+    "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر",
+    "دی", "بهمن", "اسفند"
+  ];
 
-  input.min = new Date().toISOString().split("T")[0];
+  const weekdays = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
 
-  const newDate = prompt(
-    "تاریخ پایان جدید را وارد کنید.\nفرمت: 2027-01-15",
-    ""
+  const formatter = new Intl.DateTimeFormat(
+    "en-u-ca-persian-nu-latn",
+    {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      timeZone: "UTC"
+    }
   );
 
-  if (!newDate) return;
+  function jalaliParts(date) {
+    const parts = formatter.formatToParts(date);
+    const get = type => Number(parts.find(p => p.type === type).value);
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
-    alert("فرمت تاریخ صحیح نیست. نمونه: 2027-01-15");
-    return;
+    return {
+      year: get("year"),
+      month: get("month"),
+      day: get("day")
+    };
   }
 
-  if (newDate <= currentEndDate) {
-    alert("تاریخ جدید باید بعد از تاریخ پایان فعلی باشد.");
-    return;
-  }
+  function toGregorian(y, m, d) {
 
-  if (!confirm("آیا از تمدید این کمپین تا تاریخ " + newDate + " مطمئن هستید؟")) {
-    return;
-  }
+    const start = Date.UTC(y + 621, 2, 19);
 
-  window.parent.postMessage({
-    type: "HAMKHARID_ADMIN_EXTEND_CAMPAIGN",
-    campaign: {
-      campaignId: campaignId,
-      endDate: newDate
+    for (let i = 0; i < 370; i++) {
+
+      const date = new Date(start + i * 86400000);
+      const p = jalaliParts(date);
+
+      if (p.year === y && p.month === m && p.day === d) {
+        return date;
+      }
     }
-  }, "*");
 
+    return null;
+  }
+
+  function gregorianString(date) {
+    return [
+      date.getUTCFullYear(),
+      String(date.getUTCMonth() + 1).padStart(2, "0"),
+      String(date.getUTCDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  function gregorianDate(value) {
+    if (!value) return null;
+
+    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return null;
+
+    return new Date(Date.UTC(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3])
+    ));
+  }
+
+  const today = jalaliParts(new Date());
+
+  let selectedYear = today.year;
+  let selectedMonth = today.month;
+
+  const minDate = Date.UTC(
+    today.year, today.month, today.day
+  );
+
+  const currentEnd = gregorianDate(currentEndDate);
+  const minAllowed = currentEnd
+    ? Math.max(minDate, currentEnd.getTime())
+    : minDate;
+
+  const modal = document.createElement("div");
+  modal.id = "campaignExtensionModal";
+
+  modal.style.cssText = `
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.55);
+    z-index:99999;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:15px;
+    direction:rtl;
+  `;
+
+  const panel = document.createElement("div");
+
+  panel.style.cssText = `
+    background:white;
+    width:100%;
+    max-width:360px;
+    border-radius:15px;
+    padding:20px;
+    box-shadow:0 5px 25px rgba(0,0,0,.2);
+  `;
+
+  modal.appendChild(panel);
+  document.body.appendChild(modal);
+
+  function renderCalendar() {
+
+    panel.innerHTML = "";
+
+    const header = document.createElement("div");
+    header.style.cssText =
+      "display:flex;justify-content:space-between;align-items:center;margin-bottom:15px";
+
+    const prev = document.createElement("button");
+    prev.textContent = "ماه قبل";
+
+    const next = document.createElement("button");
+    next.textContent = "ماه بعد";
+
+    const heading = document.createElement("strong");
+    heading.textContent = months[selectedMonth - 1] + " " + selectedYear;
+
+    prev.onclick = function() {
+      selectedMonth--;
+      if (selectedMonth < 1) {
+        selectedMonth = 12;
+        selectedYear--;
+      }
+      renderCalendar();
+    };
+
+    next.onclick = function() {
+      selectedMonth++;
+      if (selectedMonth > 12) {
+        selectedMonth = 1;
+        selectedYear++;
+      }
+      renderCalendar();
+    };
+
+    header.append(prev, heading, next);
+    panel.appendChild(header);
+
+    const grid = document.createElement("div");
+    grid.style.cssText =
+      "display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center";
+
+    weekdays.forEach(day => {
+      const cell = document.createElement("div");
+      cell.textContent = day;
+      cell.style.cssText = "font-weight:bold;padding:7px 0";
+      grid.appendChild(cell);
+    });
+
+    const first = toGregorian(selectedYear, selectedMonth, 1);
+
+    if (!first) return;
+
+    const offset = (first.getUTCDay() + 1) % 7;
+
+    for (let i = 0; i < offset; i++) {
+      grid.appendChild(document.createElement("div"));
+    }
+
+    for (let day = 1; day <= 31; day++) {
+
+      const date = toGregorian(selectedYear, selectedMonth, day);
+      if (!date) break;
+
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.textContent = day.toLocaleString("fa-IR");
+
+      cell.style.cssText =
+        "padding:9px 2px;border:1px solid #ddd;border-radius:7px;background:white;cursor:pointer";
+
+      if (date.getTime() <= minAllowed) {
+        cell.disabled = true;
+        cell.style.opacity = ".3";
+        cell.style.cursor = "not-allowed";
+      }
+
+      cell.onclick = function() {
+
+        const gregorian = gregorianString(date);
+
+        if (!confirm(
+          "تمدید کمپین تا " +
+          day + " " + months[selectedMonth - 1] +
+          " " + selectedYear + " انجام شود؟"
+        )) return;
+
+        modal.remove();
+
+        window.parent.postMessage({
+          type: "HAMKHARID_ADMIN_EXTEND_CAMPAIGN",
+          campaign: {
+            campaignId: campaignId,
+            endDate: gregorian
+          }
+        }, "*");
+
+      };
+
+      grid.appendChild(cell);
+    }
+
+    panel.appendChild(grid);
+
+    const close = document.createElement("button");
+    close.textContent = "انصراف";
+    close.className = "btn";
+    close.style.cssText = "width:100%;margin-top:15px";
+    close.onclick = () => modal.remove();
+
+    panel.appendChild(close);
+  }
+
+  renderCalendar();
 }
 
 // دریافت فهرست محصولات
