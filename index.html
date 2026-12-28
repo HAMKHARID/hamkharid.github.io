@@ -2392,19 +2392,33 @@ function renderAdminCampaigns(campaigns) {
       " | پایان: " + (campaign.endDate || "نامشخص") +
       " | وضعیت: " + campaign.status;
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn";
-    button.textContent = "ویرایش کمپین";
-    button.disabled = !campaign.canEdit;
+    // دکمه ویرایش
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "btn";
+    editButton.textContent = "ویرایش کمپین";
+    editButton.disabled = !campaign.canEdit;
 
-    button.addEventListener("click", function() {
+    editButton.addEventListener("click", function() {
       editAdminCampaign(campaign.campaignId);
+    });
+
+    // دکمه تمدید
+    const extendButton = document.createElement("button");
+    extendButton.type = "button";
+    extendButton.className = "btn";
+    extendButton.textContent = "تمدید کمپین";
+    extendButton.style.marginRight = "8px";
+    extendButton.disabled = !campaign.canEdit;
+
+    extendButton.addEventListener("click", function() {
+      openCampaignExtension(campaign.campaignId, campaign.endDate);
     });
 
     card.appendChild(title);
     card.appendChild(details);
-    card.appendChild(button);
+    card.appendChild(editButton);
+    card.appendChild(extendButton);
 
     list.appendChild(card);
 
@@ -2465,7 +2479,47 @@ function editAdminCampaign(campaignId) {
 
 }
 
+// باز کردن فرم تمدید کمپین
+function openCampaignExtension(campaignId, currentEndDate) {
 
+  const input = document.createElement("input");
+
+  input.type = "date";
+  input.style.cssText =
+    "display:block;padding:10px;margin:12px 0;width:100%;max-width:250px";
+
+  input.min = new Date().toISOString().split("T")[0];
+
+  const newDate = prompt(
+    "تاریخ پایان جدید را وارد کنید.\nفرمت: 2027-01-15",
+    ""
+  );
+
+  if (!newDate) return;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+    alert("فرمت تاریخ صحیح نیست. نمونه: 2027-01-15");
+    return;
+  }
+
+  if (newDate <= currentEndDate) {
+    alert("تاریخ جدید باید بعد از تاریخ پایان فعلی باشد.");
+    return;
+  }
+
+  if (!confirm("آیا از تمدید این کمپین تا تاریخ " + newDate + " مطمئن هستید؟")) {
+    return;
+  }
+
+  window.parent.postMessage({
+    type: "HAMKHARID_ADMIN_EXTEND_CAMPAIGN",
+    campaign: {
+      campaignId: campaignId,
+      endDate: newDate
+    }
+  }, "*");
+
+}
 
 // دریافت فهرست محصولات
 function loadAdminProducts() {
@@ -3877,6 +3931,32 @@ if (productSelect) productSelect.disabled = false;
 
 }
 
+else if (data.type === "HAMKHARID_ADMIN_EXTEND_CAMPAIGN_RESULT") {
+
+  const message = document.getElementById("adminCampaignMessage");
+
+  if (data.success) {
+
+    if (message) {
+      message.textContent =
+        (data.data && data.data.message)
+          ? data.data.message
+          : "کمپین با موفقیت تمدید شد.";
+    }
+
+    // بارگذاری مجدد فهرست کمپین‌ها
+    loadAdminCampaigns();
+
+  } else {
+
+    if (message) {
+      message.textContent =
+        data.message || "تمدید کمپین ناموفق بود.";
+    }
+
+  }
+
+}
  
 });
 
