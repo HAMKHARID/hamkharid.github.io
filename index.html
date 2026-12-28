@@ -2415,10 +2415,23 @@ function renderAdminCampaigns(campaigns) {
       openCampaignExtension(campaign.campaignId, campaign.endDate);
     });
 
+    // دکمه بستن کمپین
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "btn";
+    closeButton.textContent = "بستن کمپین";
+    closeButton.style.marginRight = "8px";
+    closeButton.disabled = !campaign.canClose;
+
+    closeButton.addEventListener("click", function() {
+      closeAdminCampaign(campaign.campaignId, campaign.name);
+    });
+
     card.appendChild(title);
     card.appendChild(details);
     card.appendChild(editButton);
     card.appendChild(extendButton);
+    card.appendChild(closeButton);
 
     list.appendChild(card);
 
@@ -2718,6 +2731,35 @@ authFrameWindow.postMessage(
   }
 
   renderCalendar();
+}
+
+ // بستن کمپین توسط مدیر
+function closeAdminCampaign(campaignId, campaignName) {
+
+  const confirmed = confirm(
+    "آیا مطمئن هستید که می‌خواهید کمپین «" +
+    campaignName +
+    "» را ببندید؟\n\nپس از بستن، کمپین از صفحه اصلی حذف می‌شود."
+  );
+
+  if (!confirmed) return;
+
+  const message = document.getElementById("adminCampaignMessage");
+
+  if (message) {
+    message.textContent = "در حال بستن کمپین...";
+  }
+
+  authFrameWindow.postMessage(
+    {
+      type: "HAMKHARID_ADMIN_CLOSE_CAMPAIGN",
+      campaign: {
+        campaignId: campaignId
+      }
+    },
+    authFrameOrigin
+  );
+
 }
 
 // دریافت فهرست محصولات
@@ -4151,6 +4193,33 @@ else if (data.type === "HAMKHARID_ADMIN_EXTEND_CAMPAIGN_RESULT") {
     if (message) {
       message.textContent =
         data.message || "تمدید کمپین ناموفق بود.";
+    }
+
+  }
+
+}
+
+ else if (data.type === "HAMKHARID_ADMIN_CLOSE_CAMPAIGN_RESULT") {
+
+  const message = document.getElementById("adminCampaignMessage");
+
+  if (data.success) {
+
+    if (message) {
+      message.textContent =
+        (data.data && data.data.message)
+          ? data.data.message
+          : "کمپین با موفقیت بسته شد.";
+    }
+
+    // بارگذاری مجدد فهرست کمپین‌ها
+    loadAdminCampaigns();
+
+  } else {
+
+    if (message) {
+      message.textContent =
+        data.message || "بستن کمپین ناموفق بود.";
     }
 
   }
