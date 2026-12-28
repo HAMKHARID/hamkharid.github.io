@@ -2685,14 +2685,22 @@ function openCampaignExtension(campaignId, currentEndDate) {
 
         modal.remove();
 
-        window.parent.postMessage({
-          type: "HAMKHARID_ADMIN_EXTEND_CAMPAIGN",
-          campaign: {
-            campaignId: campaignId,
-            endDate: gregorian
-          }
-        }, "*");
+        const message = document.getElementById("adminCampaignMessage");
 
+if (message) {
+  message.textContent = "در حال تمدید کمپین...";
+}
+
+authFrameWindow.postMessage(
+  {
+    type: "HAMKHARID_ADMIN_EXTEND_CAMPAIGN",
+    campaign: {
+      campaignId: campaignId,
+      endDate: gregorian
+    }
+  },
+  authFrameOrigin
+);
       };
 
       grid.appendChild(cell);
