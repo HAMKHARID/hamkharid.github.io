@@ -4288,6 +4288,19 @@ else if (data.type === "HAMKHARID_ADMIN_EXTEND_CAMPAIGN_RESULT") {
  
 });
 
+ const authFrame = document.getElementById("authFrame");
+
+if (authFrame) {
+  authFrame.addEventListener("load", function() {
+    console.log("AUTH FRAME LOADED: ارسال فرمان بازیابی نشست");
+
+    authFrame.contentWindow.postMessage(
+      { type: "HAMKHARID_INIT" },
+      "*"
+    );
+  });
+}
+
 function logoutAccount(){
   if(!authFrameWindow){
     alert("ارتباط با بخش حساب کاربری برقرار نیست. صفحه را یک بار تازه‌سازی کنید و دوباره تلاش کنید.");
