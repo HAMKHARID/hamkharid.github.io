@@ -2427,11 +2427,24 @@ function renderAdminCampaigns(campaigns) {
       closeAdminCampaign(campaign.campaignId, campaign.name);
     });
 
+    // دکمه بازگشایی کمپین
+    const reopenButton = document.createElement("button");
+    reopenButton.type = "button";
+    reopenButton.className = "btn";
+    reopenButton.textContent = "بازگشایی کمپین";
+    reopenButton.style.marginRight = "8px";
+    reopenButton.disabled = !campaign.canReopen;
+
+    reopenButton.addEventListener("click", function() {
+      openCampaignExtension(campaign.campaignId, campaign.endDate, "reopen");
+    });
+
     card.appendChild(title);
     card.appendChild(details);
     card.appendChild(editButton);
     card.appendChild(extendButton);
     card.appendChild(closeButton);
+    card.appendChild(reopenButton);
 
     list.appendChild(card);
 
@@ -2493,7 +2506,9 @@ function editAdminCampaign(campaignId) {
 }
 
 // باز کردن فرم تمدید کمپین
-function openCampaignExtension(campaignId, currentEndDate) {
+function openCampaignExtension(campaignId, currentEndDate, mode) {
+
+  const isReopening = mode === "reopen";
 
   const old = document.getElementById("campaignExtensionModal");
   if (old) old.remove();
@@ -2691,22 +2706,26 @@ function openCampaignExtension(campaignId, currentEndDate) {
         const gregorian = gregorianString(date);
 
         if (!confirm(
-          "تمدید کمپین تا " +
-          day + " " + months[selectedMonth - 1] +
-          " " + selectedYear + " انجام شود؟"
-        )) return;
+  (isReopening ? "بازگشایی کمپین تا " : "تمدید کمپین تا ") +
+  day + " " + months[selectedMonth - 1] +
+  " " + selectedYear + " انجام شود؟"
+)) return;
 
         modal.remove();
 
-        const message = document.getElementById("adminCampaignMessage");
+    const message = document.getElementById("adminCampaignMessage");
 
 if (message) {
-  message.textContent = "در حال تمدید کمپین...";
+  message.textContent = isReopening
+    ? "در حال بازگشایی کمپین..."
+    : "در حال تمدید کمپین...";
 }
 
 authFrameWindow.postMessage(
   {
-    type: "HAMKHARID_ADMIN_EXTEND_CAMPAIGN",
+    type: isReopening
+      ? "HAMKHARID_ADMIN_REOPEN_CAMPAIGN"
+      : "HAMKHARID_ADMIN_EXTEND_CAMPAIGN",
     campaign: {
       campaignId: campaignId,
       endDate: gregorian
@@ -4220,6 +4239,33 @@ else if (data.type === "HAMKHARID_ADMIN_EXTEND_CAMPAIGN_RESULT") {
     if (message) {
       message.textContent =
         data.message || "بستن کمپین ناموفق بود.";
+    }
+
+  }
+
+}
+
+ else if (data.type === "HAMKHARID_ADMIN_REOPEN_CAMPAIGN_RESULT") {
+
+  const message = document.getElementById("adminCampaignMessage");
+
+  if (data.success) {
+
+    if (message) {
+      message.textContent =
+        (data.data && data.data.message)
+          ? data.data.message
+          : "کمپین با موفقیت بازگشایی شد.";
+    }
+
+    // بارگذاری مجدد فهرست کمپین‌ها
+    loadAdminCampaigns();
+
+  } else {
+
+    if (message) {
+      message.textContent =
+        data.message || "بازگشایی کمپین ناموفق بود.";
     }
 
   }
