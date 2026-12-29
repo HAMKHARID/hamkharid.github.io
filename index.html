@@ -3351,18 +3351,33 @@ let currentPaymentTransaction = null;
 let currentPaymentBankInfo = null;
  
 window.addEventListener("message", function(event){
+
+  console.log("پیام دریافت شد:", event.origin,
+    event.data && event.data.type);
+
   const frame = document.getElementById("authFrame");
- 
+
   const trustedOrigin =
     event.origin === "https://script.google.com" ||
     event.origin === "https://script.googleusercontent.com" ||
     event.origin.endsWith(".googleusercontent.com");
 
-  if(!frame || !trustedOrigin) return;
+  if(!frame || !trustedOrigin) {
+    console.log("پیام به دلیل مبدأ نامعتبر رد شد.");
+    return;
+  }
 
-// فقط پیام‌های iframe واقعی ورود پذیرفته شوند
-if(!isAuthFrameSource(event.source, frame.contentWindow)) return;
+  const sourceMatch =
+    isAuthFrameSource(event.source, frame.contentWindow);
 
+  console.log("نتیجه بررسی فریم ورود:", sourceMatch);
+
+  if(!sourceMatch) {
+    console.log("پیام به دلیل فریم نامعتبر رد شد.");
+    return;
+  }
+
+  const data = event.data || {};
   const data = event.data || {};
 
 if (event.data.type === "HAMKHARID_ADMIN_UPLOAD_PRODUCT_IMAGE_RESULT") {
