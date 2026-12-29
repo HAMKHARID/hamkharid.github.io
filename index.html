@@ -2207,6 +2207,7 @@ function showAdminSection(section) {
     campaigns: "adminCampaignSection",
     payments: "adminPaymentsSection",
     products: "adminProductsSection"
+   orders: "adminOrdersSection"
   };
 
   Object.values(sections).forEach(function(id) {
@@ -2229,10 +2230,9 @@ function showAdminSection(section) {
   }
 
   else if (section === "orders") {
-    alert("این بخش هنوز آماده نشده است.");
-    showAdminDashboard();
-    return;
-  }
+  document.getElementById("adminOrdersSection").hidden = false;
+  loadAdminOrders();
+}
 
   const panel = document.getElementById("adminPaymentPanel");
 
@@ -2310,6 +2310,35 @@ function loadAdminPaymentReceipts() {
 
 }
 
+function loadAdminOrders() {
+
+  const message = document.getElementById("adminOrdersMessage");
+  const list = document.getElementById("adminOrdersList");
+
+  if (message) {
+    message.textContent = "در حال دریافت سفارش‌ها...";
+  }
+
+  if (list) {
+    list.innerHTML = "";
+  }
+
+  if (!authFrameWindow || !authFrameOrigin) {
+
+    if (message) {
+      message.textContent = "ارتباط با سامانه ورود برقرار نیست.";
+    }
+
+    return;
+  }
+
+  authFrameWindow.postMessage(
+    { type: "HAMKHARID_ADMIN_GET_ORDERS" },
+    authFrameOrigin
+  );
+
+}
+ 
 function loadAdminCampaignProducts() {
 
   const message = document.getElementById("adminCampaignMessage");
@@ -3279,6 +3308,161 @@ function renderAdminPaymentReceipts(result) {
 
 }
 
+ /**
+ * نمایش فهرست سفارش‌ها در پنل مدیریت
+ */
+function renderAdminOrders(result) {
+
+  const message = document.getElementById("adminOrdersMessage");
+  const list = document.getElementById("adminOrdersList");
+
+  if (!message || !list) return;
+
+  if (!result || !result.success) {
+    message.textContent =
+      result && result.message
+        ? result.message
+        : "دریافت سفارش‌ها ناموفق بود.";
+    return;
+  }
+
+  const orders = Array.isArray(result.orders)
+    ? result.orders
+    : [];
+
+  list.innerHTML = "";
+
+  if (orders.length === 0) {
+    message.textContent = "هنوز سفارشی ثبت نشده است.";
+    return;
+  }
+
+  message.textContent =
+    "تعداد کل سفارش‌ها: " +
+    orders.length.toLocaleString("fa-IR");
+
+  orders.forEach(function(order) {
+
+    const card = document.createElement("div");
+
+    card.style.cssText =
+      "border:1px solid #ddd;border-radius:12px;padding:15px;margin:15px 0;background:#fafafa;";
+
+    const items = Array.isArray(order.items)
+      ? order.items
+      : [];
+
+    let itemsHTML = "";
+
+    if (items.length === 0) {
+
+      itemsHTML = `
+        <div style="color:#999;padding:10px">
+          کالایی برای این سفارش ثبت نشده است.
+        </div>
+      `;
+
+    } else {
+
+      items.forEach(function(item, index) {
+
+        itemsHTML += `
+          <div style="
+            border:1px solid #e5e5e5;
+            border-radius:8px;
+            padding:12px;
+            margin:10px 0;
+            background:#fff;
+          ">
+
+            <div style="font-weight:bold;color:#145c45;margin-bottom:8px">
+              ${ (index + 1).toLocaleString("fa-IR") }.
+              ${escapeAdminHTML(item.productName)}
+            </div>
+
+            <div>کد قلم: ${escapeAdminHTML(item.itemCode)}</div>
+
+            <div>
+              تعداد:
+              ${escapeAdminHTML(item.quantity)}
+              ${escapeAdminHTML(item.unit)}
+            </div>
+
+            <div>
+              قیمت واحد:
+              ${escapeAdminHTML(
+                Number(item.price || 0).toLocaleString("fa-IR")
+              )}
+              تومان
+            </div>
+
+            <div>
+              وضعیت قلم:
+              <strong>${escapeAdminHTML(item.status)}</strong>
+            </div>
+
+            <div>
+              وضعیت پرداخت:
+              <strong>${escapeAdminHTML(item.paymentStatus)}</strong>
+            </div>
+
+            <div>
+              تاریخ ثبت قلم:
+              ${escapeAdminHTML(item.createdAt || "-")}
+            </div>
+
+            <div>
+              تاریخ تحویل:
+              ${escapeAdminHTML(item.deliveryDate || "-")}
+            </div>
+
+            <div>
+              کد رهگیری ارسال:
+              ${escapeAdminHTML(item.shippingTrackingCode || "-")}
+            </div>
+
+          </div>
+        `;
+
+      });
+
+    }
+
+    card.innerHTML = `
+      <div style="
+        font-weight:bold;
+        font-size:16px;
+        color:#145c45;
+        margin-bottom:12px;
+      ">
+        سفارش: ${escapeAdminHTML(order.orderCode)}
+      </div>
+
+      <div>شماره موبایل مشتری: ${escapeAdminHTML(order.mobile)}</div>
+
+      <div>تاریخ ثبت سفارش: ${escapeAdminHTML(order.createdAt || "-")}</div>
+
+      <div>
+        وضعیت سفارش:
+        <strong>${escapeAdminHTML(order.status)}</strong>
+      </div>
+
+      <div>توضیحات: ${escapeAdminHTML(order.description || "-")}</div>
+
+      <hr style="border:0;border-top:1px solid #ddd;margin:12px 0">
+
+      <div style="font-weight:bold;color:#145c45;margin-bottom:10px">
+        اقلام سفارش (${items.length.toLocaleString("fa-IR")})
+      </div>
+
+      ${itemsHTML}
+    `;
+
+    list.appendChild(card);
+
+  });
+
+}
 
 function adminConfirmReceipt(receiptCode) {
 
@@ -4054,7 +4238,20 @@ else if (data.type === "HAMKHARID_ADMIN_RECEIPTS_RESULT") {
 
 }
 
+else if (data.type === "HAMKHARID_ADMIN_ORDERS_RESULT") {
 
+  const ordersSection =
+    document.getElementById("adminOrdersSection");
+
+  if (ordersSection && !ordersSection.hidden) {
+    renderAdminOrders(data.data || {
+      success: false,
+      message: data.message
+    });
+  }
+
+}
+ 
  else if(data.type === "HAMKHARID_ADDRESS_SAVED"){
 
   if(data.success){
@@ -5421,6 +5618,39 @@ if (receiptFileInput && receiptUploadButton) {
     </div>
 
   </div>
+
+ <!-- مدیریت سفارش‌ها -->
+<div id="adminOrdersSection" hidden>
+
+  <button type="button" class="account-btn"
+    onclick="showAdminDashboard()">
+    بازگشت به داشبورد
+  </button>
+
+  <hr style="margin:20px 0;border:0;border-top:1px solid #ddd">
+
+  <h2 style="color:#145c45">
+    مدیریت سفارش‌ها
+  </h2>
+
+  <p style="color:#666">
+    مشاهده سفارش‌های مشتریان و بررسی وضعیت اقلام، پرداخت و تحویل
+  </p>
+
+  <button type="button"
+    onclick="loadAdminOrders()"
+    class="btn">
+    بروزرسانی سفارش‌ها
+  </button>
+
+  <div id="adminOrdersMessage"
+    style="margin:12px 0;color:#666">
+  </div>
+
+  <div id="adminOrdersList">
+  </div>
+
+</div>
 
   <hr style="margin:30px 0;border:0;border-top:1px solid #ddd">
 
