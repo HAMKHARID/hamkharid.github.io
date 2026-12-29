@@ -3341,6 +3341,7 @@ function renderAdminOrders(result) {
     return;
   }
 
+ renderAdminGlobalStats(orders);
   orders.forEach(function(order) {
 
     const card = document.createElement("div");
@@ -3451,6 +3452,11 @@ function renderAdminOrders(result) {
 
         const itemBox = document.createElement("div");
 
+       itemBox.className = "admin-order-item";
+
+itemBox.dataset.paymentStatus =
+  String(item.paymentStatus || "").trim();
+
         itemBox.style.cssText =
           "border:1px solid #e5e5e5;border-radius:8px;padding:12px;margin:10px 0;background:#fff;";
 
@@ -3519,6 +3525,189 @@ function renderAdminOrders(result) {
 }
 
 
+/**
+ * نمایش آمار کلی اقلام سفارش‌ها
+ */
+
+function renderAdminGlobalStats(orders) {
+
+  const container = document.getElementById("adminOrdersStats");
+
+  if (!container) return;
+
+  let totalCount = 0;
+  let paidCount = 0;
+  let unpaidCount = 0;
+  let canceledCount = 0;
+  let paidAmount = 0;
+
+  orders.forEach(function(order) {
+
+    const items = Array.isArray(order.items)
+      ? order.items
+      : [];
+
+    items.forEach(function(item) {
+
+      const status = String(item.paymentStatus || "").trim();
+
+      totalCount++;
+
+      if (status === "پرداخت شده") {
+        paidCount++;
+
+        paidAmount +=
+          Number(item.price || 0) *
+          Number(item.quantity || 0);
+
+      } else if (status === "پرداخت نشده") {
+        unpaidCount++;
+
+      } else if (status === "لغو شده") {
+        canceledCount++;
+      }
+
+    });
+
+  });
+
+  function statCard(label, count, status, background) {
+    return `
+      <button type="button"
+        onclick="filterAdminOrdersByItemStatus('${status}')"
+        style="
+          background:${background};
+          border:1px solid #ddd;
+          padding:14px;
+          border-radius:10px;
+          text-align:right;
+          cursor:pointer;
+          font-family:inherit;
+          width:100%;
+        ">
+        <div>${label}</div>
+        <strong style="font-size:22px;color:#145c45">
+          ${count.toLocaleString("fa-IR")}
+        </strong>
+        <div style="font-size:11px;color:#666">
+          مشاهده جزئیات
+        </div>
+      </button>
+    `;
+  }
+
+  container.innerHTML = `
+    <h3 style="color:#145c45;margin-bottom:12px">
+      آمار کلی هم‌خرید
+    </h3>
+
+    <div style="
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+      gap:10px;
+    ">
+
+      ${statCard("کل اقلام", totalCount, "همه", "#f2f2f2")}
+
+      ${statCard("پرداخت‌شده", paidCount, "پرداخت شده", "#e8f5ed")}
+
+      ${statCard("پرداخت‌نشده", unpaidCount, "پرداخت نشده", "#fff5df")}
+
+      ${statCard("لغوشده", canceledCount, "لغو شده", "#f5eeee")}
+
+    </div>
+
+    <div style="
+      background:#e8f5ed;
+      padding:15px;
+      border-radius:10px;
+      margin-top:10px;
+    ">
+      مبلغ کل پرداخت‌شده:
+      <strong style="color:#145c45">
+        ${paidAmount.toLocaleString("fa-IR")} تومان
+      </strong>
+    </div>
+  `;
+}
+
+
+/**
+ * نمایش اقلام بر اساس آمار کلی پرداخت
+ */
+function filterAdminOrdersByItemStatus(status) {
+
+  const cards = document.getElementById("adminOrdersList");
+
+  if (!cards) return;
+
+  // پاک کردن فیلترهای قبلی
+  const search = document.getElementById("adminOrdersSearch");
+  const orderFilter = document.getElementById("adminOrdersStatusFilter");
+  const paymentFilter = document.getElementById("adminOrdersPaymentFilter");
+
+  if (search) search.value = "";
+  if (orderFilter) orderFilter.value = "";
+  if (paymentFilter) paymentFilter.value = "";
+
+  let visibleOrders = 0;
+  let visibleItems = 0;
+
+  Array.from(cards.children).forEach(function(card) {
+
+    const items = card.querySelectorAll(".admin-order-item");
+
+    let matchingItems = 0;
+
+    items.forEach(function(item) {
+
+      const matches =
+        status === "همه" ||
+        item.dataset.paymentStatus === status;
+
+      item.hidden = !matches;
+
+      if (matches) {
+        matchingItems++;
+        visibleItems++;
+      }
+
+    });
+
+    card.hidden = matchingItems === 0;
+
+    if (matchingItems > 0) {
+
+      visibleOrders++;
+
+      const details = card.querySelector("div[style*='border-top']");
+
+      if (details) {
+        details.hidden = false;
+      }
+
+      const button = card.querySelector("button");
+
+      if (button) {
+        button.textContent = "بستن جزئیات اقلام";
+      }
+    }
+
+  });
+
+  const message = document.getElementById("adminOrdersMessage");
+
+  if (message) {
+    message.textContent =
+      visibleItems.toLocaleString("fa-IR") +
+      " قلم در " +
+      visibleOrders.toLocaleString("fa-IR") +
+      " سفارش نمایش داده می‌شود.";
+  }
+
+}
+
+ 
  function filterAdminOrders() {
 
   const search = (
@@ -5752,6 +5941,16 @@ if (receiptFileInput && receiptUploadButton) {
     بروزرسانی سفارش‌ها
   </button>
 
+
+<!-- آمار کلی سفارش‌ها -->
+<div id="adminOrdersStats" style="margin:20px 0">
+</div>
+
+<!-- آمار مشتریان -->
+<div id="adminCustomerStats" style="margin:20px 0">
+</div>
+
+ 
  <!-- ابزار جست‌وجو و فیلتر سفارش‌ها -->
 <div style="
   display:flex;
