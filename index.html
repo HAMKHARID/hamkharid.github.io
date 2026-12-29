@@ -3343,8 +3343,8 @@ function renderAdminOrders(result) {
 
   orders.forEach(function(order) {
 
-    const card = document.createElement("div");
-
+  
+   const card = document.createElement("div");
     card.style.cssText =
       "border:1px solid #ddd;border-radius:12px;padding:15px;margin:15px 0;background:#fafafa;";
 
@@ -3352,6 +3352,31 @@ function renderAdminOrders(result) {
       ? order.items
       : [];
 
+ // اطلاعات موردنیاز برای جست‌وجو و فیلتر
+const paymentStatuses = items.map(function(item) {
+ return String(item.paymentStatus || "").trim();
+});
+
+ const hasPaid = paymentStatuses.includes("پرداخت شده");
+const hasUnpaid = paymentStatuses.includes("پرداخت نشده");
+
+let paymentFilterStatus = "";
+
+   if (paymentStatuses.length && paymentStatuses.every(s => s === "لغو شده")) {
+  paymentFilterStatus = "لغو شده";
+} else if (hasPaid && hasUnpaid) {
+  paymentFilterStatus = "پرداخت ناقص";
+} else if (hasPaid) {
+  paymentFilterStatus = "پرداخت شده";
+} else if (hasUnpaid) {
+  paymentFilterStatus = "پرداخت نشده";
+}
+
+card.dataset.orderCode = String(order.orderCode || "").toLowerCase();
+card.dataset.mobile = String(order.mobile || "").toLowerCase();
+card.dataset.orderStatus = String(order.status || "").trim();
+card.dataset.paymentStatus = paymentFilterStatus;
+   
     let itemsHTML = "";
 
     if (items.length === 0) {
@@ -3462,6 +3487,61 @@ function renderAdminOrders(result) {
 
   });
 
+}
+
+ function filterAdminOrders() {
+
+  const search = (
+    document.getElementById("adminOrdersSearch")?.value || ""
+  ).trim().toLowerCase();
+
+  const statusFilter =
+    document.getElementById("adminOrdersStatusFilter")?.value || "";
+
+  const paymentFilter =
+    document.getElementById("adminOrdersPaymentFilter")?.value || "";
+
+  const list = document.getElementById("adminOrdersList");
+
+  if (!list) return;
+
+  const cards = list.children;
+
+  let visibleCount = 0;
+
+  for (let i = 0; i < cards.length; i++) {
+
+    const card = cards[i];
+
+    const matchesSearch =
+      card.dataset.orderCode.includes(search) ||
+      card.dataset.mobile.includes(search);
+
+    const matchesStatus =
+      !statusFilter ||
+      card.dataset.orderStatus === statusFilter;
+
+    const matchesPayment =
+      !paymentFilter ||
+      card.dataset.paymentStatus === paymentFilter;
+
+    const visible =
+      matchesSearch && matchesStatus && matchesPayment;
+
+    card.hidden = !visible;
+
+    if (visible) visibleCount++;
+  }
+
+  const message = document.getElementById("adminOrdersMessage");
+
+  if (message) {
+    message.textContent =
+      visibleCount.toLocaleString("fa-IR") +
+      " سفارش از " +
+      cards.length.toLocaleString("fa-IR") +
+      " سفارش نمایش داده می‌شود.";
+  }
 }
 
 function adminConfirmReceipt(receiptCode) {
@@ -5641,6 +5721,65 @@ if (receiptFileInput && receiptUploadButton) {
     class="btn">
     بروزرسانی سفارش‌ها
   </button>
+
+ <!-- ابزار جست‌وجو و فیلتر سفارش‌ها -->
+<div style="
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:18px 0;
+">
+
+  <input
+    type="text"
+    id="adminOrdersSearch"
+    placeholder="جست‌وجو با کد سفارش یا موبایل مشتری..."
+    oninput="filterAdminOrders()"
+    style="
+      flex:1;
+      min-width:220px;
+      padding:12px;
+      border:1px solid #ddd;
+      border-radius:8px;
+      box-sizing:border-box;
+    "
+  >
+
+  <select
+    id="adminOrdersStatusFilter"
+    onchange="filterAdminOrders()"
+    style="
+      flex:1;
+      min-width:150px;
+      padding:12px;
+      border:1px solid #ddd;
+      border-radius:8px;
+    "
+  >
+    <option value="">همه وضعیت‌های سفارش</option>
+    <option value="فعال">فعال</option>
+    <option value="غیرفعال">غیرفعال</option>
+  </select>
+
+  <select
+    id="adminOrdersPaymentFilter"
+    onchange="filterAdminOrders()"
+    style="
+      flex:1;
+      min-width:150px;
+      padding:12px;
+      border:1px solid #ddd;
+      border-radius:8px;
+    "
+  >
+    <option value="">همه وضعیت‌های پرداخت</option>
+    <option value="پرداخت شده">پرداخت شده</option>
+    <option value="پرداخت نشده">پرداخت نشده</option>
+    <option value="پرداخت ناقص">پرداخت ناقص</option>
+    <option value="لغو شده">لغو شده</option>
+  </select>
+
+</div>
 
   <div id="adminOrdersMessage"
     style="margin:12px 0;color:#666">
