@@ -795,7 +795,9 @@ hidden>
 <div class="auth-overlay" id="authOverlay" aria-hidden="true">
  <div class="auth-dialog" role="dialog" aria-modal="true" aria-label="ورود و ثبت‌نام هم‌خرید">
   <button class="auth-close" type="button" onclick="closeAuthModal()" aria-label="بستن">×</button>
-  <iframe id="authFrame" title="ورود و ثبت‌نام هم‌خرید" src="https://script.google.com/macros/s/AKfycbzhm6wyKTwOuJ2iK-SfrsVleR02Yl8_WDRly-yMbHbGqk56i5EkxD2Ot6ghLyM0LF3xLA/exec" allow="clipboard-write"></iframe>
+<iframe id="authFrame"
+ onload="this.contentWindow.postMessage({type:'HAMKHARID_INIT'}, '*')"
+ title="ورود و ثبت‌نام هم‌خرید" src="https://script.google.com/macros/s/AKfycbzhm6wyKTwOuJ2iK-SfrsVleR02Yl8_WDRly-yMbHbGqk56i5EkxD2Ot6ghLyM0LF3xLA/exec" allow="clipboard-write"></iframe>
  </div>
 </div>
 <script src="https://tally.so/widgets/embed.js"></script>
