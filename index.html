@@ -3311,6 +3311,10 @@ function renderAdminPaymentReceipts(result) {
  /**
  * نمایش فهرست سفارش‌ها در پنل مدیریت
  */
+
+/**
+ * نمایش خلاصه سفارش‌ها و جزئیات بازشونده اقلام
+ */
 function renderAdminOrders(result) {
 
   const message = document.getElementById("adminOrdersMessage");
@@ -3337,51 +3341,105 @@ function renderAdminOrders(result) {
     return;
   }
 
-  message.textContent =
-    "تعداد کل سفارش‌ها: " +
-    orders.length.toLocaleString("fa-IR");
-
   orders.forEach(function(order) {
 
-  
-   const card = document.createElement("div");
+    const card = document.createElement("div");
+
     card.style.cssText =
-      "border:1px solid #ddd;border-radius:12px;padding:15px;margin:15px 0;background:#fafafa;";
+      "border:1px solid #ddd;border-radius:12px;padding:14px;margin:12px 0;background:#fafafa;";
 
     const items = Array.isArray(order.items)
       ? order.items
       : [];
 
- // اطلاعات موردنیاز برای جست‌وجو و فیلتر
-const paymentStatuses = items.map(function(item) {
- return String(item.paymentStatus || "").trim();
-});
+    // محاسبه وضعیت پرداخت سفارش
+    const paymentStatuses = items.map(function(item) {
+      return String(item.paymentStatus || "").trim();
+    });
 
- const hasPaid = paymentStatuses.includes("پرداخت شده");
-const hasUnpaid = paymentStatuses.includes("پرداخت نشده");
+    const activePaymentStatuses =
+      paymentStatuses.filter(s => s !== "لغو شده");
 
-let paymentFilterStatus = "";
+    const hasPaid = activePaymentStatuses.includes("پرداخت شده");
+    const hasUnpaid = activePaymentStatuses.includes("پرداخت نشده");
 
-   if (paymentStatuses.length && paymentStatuses.every(s => s === "لغو شده")) {
-  paymentFilterStatus = "لغو شده";
-} else if (hasPaid && hasUnpaid) {
-  paymentFilterStatus = "پرداخت ناقص";
-} else if (hasPaid) {
-  paymentFilterStatus = "پرداخت شده";
-} else if (hasUnpaid) {
-  paymentFilterStatus = "پرداخت نشده";
-}
+    let paymentFilterStatus = "";
 
-card.dataset.orderCode = String(order.orderCode || "").toLowerCase();
-card.dataset.mobile = String(order.mobile || "").toLowerCase();
-card.dataset.orderStatus = String(order.status || "").trim();
-card.dataset.paymentStatus = paymentFilterStatus;
-   
-    let itemsHTML = "";
+    if (paymentStatuses.length &&
+        paymentStatuses.every(s => s === "لغو شده")) {
+      paymentFilterStatus = "لغو شده";
+    } else if (hasPaid && hasUnpaid) {
+      paymentFilterStatus = "پرداخت ناقص";
+    } else if (hasPaid) {
+      paymentFilterStatus = "پرداخت شده";
+    } else if (hasUnpaid) {
+      paymentFilterStatus = "پرداخت نشده";
+    }
+
+    card.dataset.orderCode =
+      String(order.orderCode || "").toLowerCase();
+
+    card.dataset.mobile =
+      String(order.mobile || "").toLowerCase();
+
+    card.dataset.orderStatus =
+      String(order.status || "").trim();
+
+    card.dataset.paymentStatus = paymentFilterStatus;
+
+    const paidCount = activePaymentStatuses.filter(
+      s => s === "پرداخت شده"
+    ).length;
+
+    const unpaidCount = activePaymentStatuses.filter(
+      s => s === "پرداخت نشده"
+    ).length;
+
+    const canceledCount = paymentStatuses.filter(
+      s => s === "لغو شده"
+    ).length;
+
+    // خلاصه سفارش
+    card.innerHTML = `
+      <div style="font-weight:bold;font-size:16px;color:#145c45;margin-bottom:10px">
+        سفارش: ${escapeAdminHTML(order.orderCode)}
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px">
+        <span>موبایل: ${escapeAdminHTML(order.mobile)}</span>
+        <span>تاریخ: ${escapeAdminHTML(order.createdAt || "-")}</span>
+      </div>
+
+      <div style="margin-bottom:8px">
+        وضعیت سفارش:
+        <strong>${escapeAdminHTML(order.status || "-")}</strong>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;color:#555">
+        <span>تعداد اقلام: ${items.length.toLocaleString("fa-IR")}</span>
+        <span>پرداخت‌شده: ${paidCount.toLocaleString("fa-IR")}</span>
+        <span>پرداخت‌نشده: ${unpaidCount.toLocaleString("fa-IR")}</span>
+        <span>لغوشده: ${canceledCount.toLocaleString("fa-IR")}</span>
+      </div>
+
+      <button type="button" class="btn">
+        نمایش جزئیات اقلام
+      </button>
+    `;
+
+    const detailsButton = card.querySelector("button");
+
+    // بخش جزئیات اقلام
+    const details = document.createElement("div");
+
+    details.hidden = true;
+
+    details.style.cssText =
+      "margin-top:14px;border-top:1px solid #ddd;padding-top:10px;";
 
     if (items.length === 0) {
 
-      itemsHTML = `
+      details.innerHTML = `
         <div style="color:#999;padding:10px">
           کالایی برای این سفارش ثبت نشده است.
         </div>
@@ -3391,103 +3449,75 @@ card.dataset.paymentStatus = paymentFilterStatus;
 
       items.forEach(function(item, index) {
 
-        itemsHTML += `
-          <div style="
-            border:1px solid #e5e5e5;
-            border-radius:8px;
-            padding:12px;
-            margin:10px 0;
-            background:#fff;
-          ">
+        const itemBox = document.createElement("div");
 
-            <div style="font-weight:bold;color:#145c45;margin-bottom:8px">
-              ${ (index + 1).toLocaleString("fa-IR") }.
-              ${escapeAdminHTML(item.productName)}
-            </div>
+        itemBox.style.cssText =
+          "border:1px solid #e5e5e5;border-radius:8px;padding:12px;margin:10px 0;background:#fff;";
 
-            <div>کد قلم: ${escapeAdminHTML(item.itemCode)}</div>
-
-            <div>
-              تعداد:
-              ${escapeAdminHTML(item.quantity)}
-              ${escapeAdminHTML(item.unit)}
-            </div>
-
-            <div>
-              قیمت واحد:
-              ${escapeAdminHTML(
-                Number(item.price || 0).toLocaleString("fa-IR")
-              )}
-              تومان
-            </div>
-
-            <div>
-              وضعیت قلم:
-              <strong>${escapeAdminHTML(item.status)}</strong>
-            </div>
-
-            <div>
-              وضعیت پرداخت:
-              <strong>${escapeAdminHTML(item.paymentStatus)}</strong>
-            </div>
-
-            <div>
-              تاریخ ثبت قلم:
-              ${escapeAdminHTML(item.createdAt || "-")}
-            </div>
-
-            <div>
-              تاریخ تحویل:
-              ${escapeAdminHTML(item.deliveryDate || "-")}
-            </div>
-
-            <div>
-              کد رهگیری ارسال:
-              ${escapeAdminHTML(item.shippingTrackingCode || "-")}
-            </div>
-
+        itemBox.innerHTML = `
+          <div style="font-weight:bold;color:#145c45;margin-bottom:8px">
+            ${(index + 1).toLocaleString("fa-IR")}.
+            ${escapeAdminHTML(item.productName)}
           </div>
+
+          <div>کد قلم: ${escapeAdminHTML(item.itemCode)}</div>
+
+          <div>
+            تعداد:
+            ${escapeAdminHTML(item.quantity)}
+            ${escapeAdminHTML(item.unit)}
+          </div>
+
+          <div>
+            قیمت واحد:
+            ${escapeAdminHTML(
+              Number(item.price || 0).toLocaleString("fa-IR")
+            )}
+            تومان
+          </div>
+
+          <div>
+            وضعیت قلم:
+            <strong>${escapeAdminHTML(item.status || "-")}</strong>
+          </div>
+
+          <div>
+            وضعیت پرداخت:
+            <strong>${escapeAdminHTML(item.paymentStatus || "-")}</strong>
+          </div>
+
+          <div>تاریخ ثبت قلم: ${escapeAdminHTML(item.createdAt || "-")}</div>
+
+          <div>تاریخ تحویل: ${escapeAdminHTML(item.deliveryDate || "-")}</div>
+
+          <div>کد رهگیری ارسال: ${escapeAdminHTML(item.shippingTrackingCode || "-")}</div>
         `;
+
+        details.appendChild(itemBox);
 
       });
 
     }
 
-    card.innerHTML = `
-      <div style="
-        font-weight:bold;
-        font-size:16px;
-        color:#145c45;
-        margin-bottom:12px;
-      ">
-        سفارش: ${escapeAdminHTML(order.orderCode)}
-      </div>
+    detailsButton.onclick = function() {
 
-      <div>شماره موبایل مشتری: ${escapeAdminHTML(order.mobile)}</div>
+      details.hidden = !details.hidden;
 
-      <div>تاریخ ثبت سفارش: ${escapeAdminHTML(order.createdAt || "-")}</div>
+      detailsButton.textContent = details.hidden
+        ? "نمایش جزئیات اقلام"
+        : "بستن جزئیات اقلام";
 
-      <div>
-        وضعیت سفارش:
-        <strong>${escapeAdminHTML(order.status)}</strong>
-      </div>
+    };
 
-      <div>توضیحات: ${escapeAdminHTML(order.description || "-")}</div>
-
-      <hr style="border:0;border-top:1px solid #ddd;margin:12px 0">
-
-      <div style="font-weight:bold;color:#145c45;margin-bottom:10px">
-        اقلام سفارش (${items.length.toLocaleString("fa-IR")})
-      </div>
-
-      ${itemsHTML}
-    `;
-
+    card.appendChild(details);
     list.appendChild(card);
 
   });
 
+  // اعمال فیلترهای انتخاب‌شده
+  filterAdminOrders();
 }
+
 
  function filterAdminOrders() {
 
