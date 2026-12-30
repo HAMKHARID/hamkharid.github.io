@@ -3342,6 +3342,7 @@ function renderAdminOrders(result) {
   }
 
  renderAdminGlobalStats(orders);
+ renderAdminCustomerStats(orders);
   orders.forEach(function(order) {
 
     const card = document.createElement("div");
@@ -3629,6 +3630,227 @@ function renderAdminGlobalStats(orders) {
       </strong>
     </div>
   `;
+}
+
+ 
+/**
+ * ساخت جدول آمار پرداخت مشتریان
+ */
+function renderAdminCustomerStats(orders) {
+
+  const container = document.getElementById("adminCustomerStats");
+
+  if (!container) return;
+
+  const customers = {};
+
+  orders.forEach(function(order) {
+
+    const mobile = String(order.mobile || "").trim();
+
+    if (!mobile) return;
+
+    if (!customers[mobile]) {
+      customers[mobile] = {
+        mobile: mobile,
+        orders: 0,
+        paid: 0,
+        unpaid: 0,
+        canceled: 0
+      };
+    }
+
+    customers[mobile].orders++;
+
+    const items = Array.isArray(order.items)
+      ? order.items
+      : [];
+
+    items.forEach(function(item) {
+
+      const status = String(item.paymentStatus || "").trim();
+
+      if (status === "پرداخت شده") {
+        customers[mobile].paid++;
+      } else if (status === "پرداخت نشده") {
+        customers[mobile].unpaid++;
+      } else if (status === "لغو شده") {
+        customers[mobile].canceled++;
+      }
+
+    });
+
+  });
+
+  const rows = Object.values(customers);
+
+  rows.sort(function(a, b) {
+    return b.orders - a.orders;
+  });
+
+  function linkButton(mobile, status, count) {
+    return `
+      <button type="button"
+        class="admin-customer-stat-link"
+        data-mobile="${escapeAdminHTML(mobile)}"
+        data-status="${status}"
+        style="
+          border:0;
+          background:transparent;
+          color:#145c45;
+          font-weight:bold;
+          font-size:15px;
+          text-decoration:underline;
+          cursor:pointer;
+          padding:6px;
+        ">
+        ${count.toLocaleString("fa-IR")}
+      </button>
+    `;
+  }
+
+  container.innerHTML = `
+    <h3 style="color:#145c45;margin-bottom:12px">
+      آمار سفارش‌ها و پرداخت مشتریان
+    </h3>
+
+    <div style="overflow-x:auto">
+      <table style="
+        width:100%;
+        border-collapse:collapse;
+        min-width:520px;
+        text-align:center;
+      ">
+        <thead>
+          <tr style="background:#f1f5f2">
+            <th style="padding:10px;border:1px solid #ddd">شماره موبایل</th>
+            <th style="padding:10px;border:1px solid #ddd">تعداد سفارش</th>
+            <th style="padding:10px;border:1px solid #ddd">پرداخت‌شده</th>
+            <th style="padding:10px;border:1px solid #ddd">پرداخت‌نشده</th>
+            <th style="padding:10px;border:1px solid #ddd">لغوشده</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${rows.map(function(customer) {
+
+            return `
+              <tr>
+                <td style="padding:8px;border:1px solid #ddd">
+                  ${linkButton(customer.mobile, "همه", customer.mobile)}
+                </td>
+
+                <td style="padding:8px;border:1px solid #ddd">
+                  ${linkButton(customer.mobile, "همه", customer.orders)}
+                </td>
+
+                <td style="padding:8px;border:1px solid #ddd">
+                  ${linkButton(customer.mobile, "پرداخت شده", customer.paid)}
+                </td>
+
+                <td style="padding:8px;border:1px solid #ddd">
+                  ${linkButton(customer.mobile, "پرداخت نشده", customer.unpaid)}
+                </td>
+
+                <td style="padding:8px;border:1px solid #ddd">
+                  ${linkButton(customer.mobile, "لغو شده", customer.canceled)}
+                </td>
+              </tr>
+            `;
+
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  container.querySelectorAll(".admin-customer-stat-link")
+    .forEach(function(button) {
+
+      button.onclick = function() {
+        filterAdminCustomerItems(
+          button.dataset.mobile,
+          button.dataset.status
+        );
+      };
+
+    });
+
+}
+
+ 
+/**
+ * نمایش اقلام یک مشتری بر اساس وضعیت پرداخت
+ */
+function filterAdminCustomerItems(mobile, status) {
+
+  const list = document.getElementById("adminOrdersList");
+
+  if (!list) return;
+
+  const search = document.getElementById("adminOrdersSearch");
+  const orderFilter = document.getElementById("adminOrdersStatusFilter");
+  const paymentFilter = document.getElementById("adminOrdersPaymentFilter");
+
+  if (search) search.value = "";
+  if (orderFilter) orderFilter.value = "";
+  if (paymentFilter) paymentFilter.value = "";
+
+  let visibleOrders = 0;
+  let visibleItems = 0;
+
+  Array.from(list.children).forEach(function(card) {
+
+    const isCustomer =
+      card.dataset.mobile === String(mobile).toLowerCase();
+
+    const items = card.querySelectorAll(".admin-order-item");
+
+    let matchingItems = 0;
+
+    items.forEach(function(item) {
+
+      const matches =
+        isCustomer &&
+        (status === "همه" || item.dataset.paymentStatus === status);
+
+      item.hidden = !matches;
+
+      if (matches) {
+        matchingItems++;
+        visibleItems++;
+      }
+
+    });
+
+    card.hidden = matchingItems === 0;
+
+    if (matchingItems > 0) {
+
+      visibleOrders++;
+
+      const details = card.querySelector("div[style*='border-top']");
+
+      if (details) details.hidden = false;
+
+      const button = card.querySelector("button");
+
+      if (button) button.textContent = "بستن جزئیات اقلام";
+    }
+
+  });
+
+  const message = document.getElementById("adminOrdersMessage");
+
+  if (message) {
+    message.textContent =
+      "مشتری " + mobile +
+      " | تعداد اقلام: " +
+      visibleItems.toLocaleString("fa-IR") +
+      " | تعداد سفارش: " +
+      visibleOrders.toLocaleString("fa-IR");
+  }
+
 }
 
 
