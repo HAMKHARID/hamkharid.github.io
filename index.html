@@ -1614,7 +1614,6 @@ function isOrderItemPaid(item){
 function getCurrentProductOrderItems(productId){
 
   return (trackingOrdersData?.active || []).filter(order =>
-    String(order.orderCode) === String(currentCartOrderCode) &&
     String(order.productId) === String(productId) &&
     order.status !== "لغو شده" &&
     order.paymentStatus !== "لغو شده"
@@ -1622,7 +1621,12 @@ function getCurrentProductOrderItems(productId){
 }
 
 function getPaidQuantity(productId){
-  return 0;
+
+  return getCurrentProductOrderItems(productId)
+    .filter(isOrderItemPaid)
+    .reduce((sum,item) =>
+      sum + Math.max(0,Number(item.quantity)||0),0
+    );
 }
 
 let accountOrdersTab = "current";
@@ -1765,11 +1769,10 @@ function renderCart(){
     .filter(item => item.qty > 0);
 
   const currentOrderItems = (trackingOrdersData?.active || [])
-    .filter(order =>
-      String(order.orderCode) === String(currentCartOrderCode) &&
-      order.status !== "لغو شده" &&
-      order.paymentStatus !== "لغو شده"
-    );
+  .filter(order =>
+    order.status !== "لغو شده" &&
+    order.paymentStatus !== "لغو شده"
+  );
 
   const currentEntries = entries.map(item => {
 
