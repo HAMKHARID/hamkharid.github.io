@@ -1779,10 +1779,35 @@ function renderCart(){
     const paidQty = getPaidQuantity(item.id);
     const unpaidQty = Math.max(0,item.qty-paidQty);
 
-    const unpaidItems = currentOrderItems.filter(order =>
-      String(order.productId) === String(item.id) &&
-      !isOrderItemPaid(order)
-    );
+const allUnpaidItems = currentOrderItems.filter(order =>
+  String(order.productId) === String(item.id) &&
+  !isOrderItemPaid(order)
+);
+
+const unpaidItems = [];
+let remainingQty = unpaidQty;
+
+for(let i = allUnpaidItems.length - 1; i >= 0; i--){
+
+  const order = allUnpaidItems[i];
+  const qty = Math.max(0, Number(order.quantity) || 0);
+
+  if(!qty) continue;
+
+  if(qty > remainingQty){
+    unpaidItems.length = 0;
+    break;
+  }
+
+  unpaidItems.push(order);
+  remainingQty -= qty;
+
+  if(remainingQty === 0) break;
+}
+
+if(remainingQty > 0){
+  unpaidItems.length = 0;
+}
 
     return {
       ...item,
