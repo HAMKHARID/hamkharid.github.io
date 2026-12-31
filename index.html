@@ -1400,7 +1400,7 @@ function addToCart(id){
 
 function changeCartQuantity(id, amount){
 
-   if(!trackingOrdersData){
+  if(!trackingOrdersData){
     alert("در حال دریافت اطلاعات سفارش‌های شما هستیم. لطفاً چند لحظه صبر کنید.");
     return;
   }
@@ -1410,25 +1410,14 @@ function changeCartQuantity(id, amount){
   const p = products.find(x => String(x.id) === String(id));
   if(!p) return;
 
-  const paidQty = getPaidQuantity(id);
-
-  const currentQty = Math.max(0,parseInt(cart[id],10)||0);
-  const currentUnpaidQty = Math.max(0,currentQty-paidQty);
-
-  const nextUnpaidQty = currentUnpaidQty + amount;
-
-  if(nextUnpaidQty < 0){
-    alert("مقدار پرداخت‌شده قابل کاهش نیست.");
-    return;
-  }
-
-  const nextTotalQty = paidQty + nextUnpaidQty;
+  const currentQty = Math.max(0, parseInt(cart[id], 10) || 0);
+  const nextQty = currentQty + amount;
 
   const target = Number(p.target) || 0;
   const ordered = Number(p.ordered) || 0;
   const remaining = Math.max(0,target-ordered);
 
-  if(target > 0 && nextTotalQty > remaining){
+  if(target > 0 && nextQty > remaining){
     alert(`حداکثر مقدار قابل درخواست برای این کالا ${remaining} ${p.unit || "واحد"} است.`);
     return;
   }
@@ -1441,10 +1430,10 @@ function changeCartQuantity(id, amount){
       selectedPaymentItemCodes.delete(String(item.itemCode));
     });
 
-  if(nextTotalQty === 0){
+  if(nextQty <= 0){
     delete cart[id];
   }else{
-    cart[id] = nextTotalQty;
+    cart[id] = nextQty;
   }
 
   saveCart();
