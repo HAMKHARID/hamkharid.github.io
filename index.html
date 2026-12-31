@@ -661,6 +661,10 @@ hidden>
     <strong id="paymentTransactionCode">-</strong>
   </p>
 
+ <p>کد سفارش‌ها:
+  <strong id="paymentOrderCodes">-</strong>
+</p>
+
   <p>مبلغ قابل پرداخت:
     <strong id="paymentAmount">-</strong>
   </p>
@@ -3268,7 +3272,7 @@ function renderAdminPaymentReceipts(result) {
       </div>
 
       <div>شماره تراکنش: ${escapeAdminHTML(receipt.transactionCode)}</div>
-      <div>شماره سفارش: ${escapeAdminHTML(receipt.orderCode)}</div>
+      <div>کد سفارش‌ها: ${escapeAdminHTML(receipt.orderCode)}</div>
       <div>موبایل مشتری: ${escapeAdminHTML(receipt.mobile)}</div>
       <div>مبلغ: ${escapeAdminHTML(Number(receipt.amount).toLocaleString("fa-IR"))} تومان</div>
       <div>تاریخ ثبت: ${escapeAdminHTML(dateText)}</div>
@@ -4443,6 +4447,22 @@ else if (data.type === "HAMKHARID_OPEN_PAYMENT_TRANSACTIONS_RESULT") {
     title.textContent =
       "تراکنش " + transaction.transactionCode;
 
+   const orderCodes = Array.isArray(transaction.orderCodes)
+  ? transaction.orderCodes
+  : String(transaction.orderCode || "")
+      .split("|")
+      .map(code => code.trim())
+      .filter(Boolean);
+
+const orderCodesElement = document.createElement("p");
+
+orderCodesElement.style.cssText =
+  "font-size:13px;color:#555;line-height:2;";
+
+orderCodesElement.textContent =
+  "کد سفارش‌ها: " +
+  (orderCodes.length ? orderCodes.join("، ") : "-");
+
     const details = document.createElement("p");
 
     details.style.cssText =
@@ -4528,6 +4548,7 @@ else if (data.type === "HAMKHARID_OPEN_PAYMENT_TRANSACTIONS_RESULT") {
     });
 
     card.appendChild(title);
+card.appendChild(orderCodesElement);
     card.appendChild(details);
     card.appendChild(receiptStatus);
     card.appendChild(selectButton);
@@ -4552,6 +4573,18 @@ else if(data.type === "HAMKHARID_BANK_INFO_RESULT"){
     document.getElementById("paymentTransactionCode").textContent =
       transaction.transactionCode || "-";
 
+    // نمایش کد سفارش‌ها
+    const orderCodes = Array.isArray(transaction.orderCodes)
+      ? transaction.orderCodes
+      : String(transaction.orderCode || "")
+          .split("|")
+          .map(code => code.trim())
+          .filter(Boolean);
+
+    document.getElementById("paymentOrderCodes").textContent =
+      orderCodes.length ? orderCodes.join("، ") : "-";
+
+    // نمایش مبلغ قابل پرداخت
     document.getElementById("paymentAmount").textContent =
       formatToman(transaction.amount) + " تومان";
 
