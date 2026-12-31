@@ -1622,12 +1622,7 @@ function getCurrentProductOrderItems(productId){
 }
 
 function getPaidQuantity(productId){
-
-  return getCurrentProductOrderItems(productId)
-    .filter(isOrderItemPaid)
-    .reduce((sum,item) =>
-      sum + Math.max(0,Number(item.quantity)||0),0
-    );
+  return 0;
 }
 
 let accountOrdersTab = "current";
